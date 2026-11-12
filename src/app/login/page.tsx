@@ -190,7 +190,7 @@ function LoginForm() {
 
       <Header />
 
-      <div className="flex-grow flex items-start md:items-center justify-center px-4 pt-28 pb-10 md:p-4 relative z-10 w-full max-w-7xl mx-auto">
+      <div className="flex-grow flex items-start md:items-center justify-center px-4 pt-6 pb-10 md:p-4 relative z-10 w-full max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row items-center justify-between w-full gap-12 md:gap-24">
           {/* Left side headline: desktop only, the card carries the title on phones */}
           <div className="hidden md:block w-full md:w-1/2 text-left space-y-2 pl-4 md:pl-12">

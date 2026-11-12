@@ -1,204 +1,452 @@
 "use client";
 
-import {
-  CloudUpload,
-  ChevronLeft,
-  Trash2,
-  FileText,
-  Loader2,
-} from "lucide-react";
 import Link from "next/link";
-import { useState, useRef } from "react";
-import { legalVerificationApi, LegalVerificationData } from "@/lib/api";
-import { useAuthStore } from "@/store/authStore";
 import { useRouter } from "next/navigation";
-import SuccessModal from "@/components/SuccessModal";
+import { useCallback, useEffect, useState } from "react";
+import type { MouseEvent } from "react";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { useAuthStore } from "@/store/authStore";
+import {
+  Consent,
+  DocRow,
+  ErrorListModal,
+  HelpCard,
+  LeaveModal,
+  Ms,
+  Opts,
+  PhBand,
+  PickerModal,
+  SelectField,
+  Spinner,
+  Stepper,
+  TextField,
+  Toast,
+  apiErrorMessage,
+  digitsOnly,
+  useBeforeUnload,
+} from "@/components/v2/services2/svcUi";
+import type { ToastState } from "@/components/v2/services2/svcUi";
+import { submitLegalVerification } from "@/components/v2/services2/svcApi";
 
-export default function LegalVerificationForm() {
+/* Legal Verification, three steps (legalverification.dart): Owner & Property, Ownership,
+   Documents, then the submitted screen. Popups: Select property type, Please fill all
+   mandatory fields, Leave page?. */
+
+const STEPS = ["Owner & Property", "Ownership", "Documents"];
+const PROPERTY_TYPES = ["Plot", "Land", "Apartment", "House"];
+const OWNER_TYPES = ["Individual", "Joint Owners", "Company / Developer"];
+
+type DocKey = "titleDeed" | "encumbranceCertificate" | "taxReceipt" | "linkDocuments" | "layoutApproval" | "idProof";
+const DOCS: { key: DocKey; label: string; required?: boolean; err: string }[] = [
+  { key: "titleDeed", label: "Sale Deed / Title Deed", required: true, err: "Title Deed document is required" },
+  { key: "encumbranceCertificate", label: "Encumbrance Certificate (EC)", required: true, err: "Encumbrance Certificate (EC) is required" },
+  { key: "taxReceipt", label: "Property Tax Receipt", required: true, err: "Tax Receipt is required" },
+  { key: "linkDocuments", label: "Link Documents", err: "" },
+  { key: "layoutApproval", label: "Layout Approval Copy", err: "" },
+  { key: "idProof", label: "ID Proof (Aadhaar / PAN)", err: "" },
+];
+
+const STEP_ICON = ["person", "badge", "folder"];
+const STEP_SUB = [
+  "Owner details and the property you want verified.",
+  "Who owns the property and any loan on it.",
+  "Upload clear copies. PDF, JPG or PNG.",
+];
+
+type Form = {
+  ownerName: string;
+  ownerMobile: string;
+  ownerEmail: string;
+  ownerAddress: string;
+  propertyType: string;
+  propertyLocation: string;
+  surveyNumber: string;
+  propertyArea: string;
+  layoutName: string;
+  ownerType: string;
+  numberOfOwners: string;
+  yearOfPurchase: string;
+  isPropertyUnderLoan: boolean;
+  loanAmount: string;
+  monthlyEmi: string;
+};
+
+function SideCard() {
+  const li = (t: string, opt?: boolean) => (
+    <div className={`li${opt ? " opt" : " "}`} key={t}>
+      <Ms n={opt ? "radio_button_unchecked" : "check_circle"} f />
+      <span>{t}</span>
+    </div>
+  );
+  return (
+    <aside className="sticky stack g16">
+      <div className="card pad side-c">
+        <div className="lbl" style={{ marginBottom: 8 }}>
+          Documents you will need
+        </div>
+        {li("Sale Deed / Title Deed")}
+        {li("Encumbrance Certificate (EC)")}
+        {li("Property Tax Receipt")}
+        {li("Link Documents (optional)", true)}
+        {li("Layout Approval Copy (optional)", true)}
+        {li("ID Proof, Aadhaar or PAN (optional)", true)}
+        <hr className="hr" style={{ margin: "12px 0" }} />
+        <div className="row small muted" style={{ alignItems: "flex-start" }}>
+          <Ms n="schedule" />
+          <span>Our Legal Team will review your documents within 48 to 72 hours.</span>
+        </div>
+      </div>
+      <HelpCard title="Questions about documents?" />
+    </aside>
+  );
+}
+
+export default function LegalVerificationForm({ onExit }: { onExit?: () => void }) {
   const router = useRouter();
-  const { isAuthenticated } = useAuthStore();
+  const { requireAuth } = useRequireAuth();
+  const user = useAuthStore((s) => s.user);
+
+  const [step, setStep] = useState(0);
+  const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [showSuccess, setShowSuccess] = useState(false);
-
-  const [documents, setDocuments] = useState<{
-    titleDeed: File | null;
-    saleAgreement: File | null;
-    taxReceipt: File | null;
-    ec: File | null;
-  }>({
-    titleDeed: null,
-    saleAgreement: null,
-    taxReceipt: null,
-    ec: null,
+  const [form, setForm] = useState<Form>({
+    ownerName: "",
+    ownerMobile: "",
+    ownerEmail: "",
+    ownerAddress: "",
+    propertyType: "",
+    propertyLocation: "",
+    surveyNumber: "",
+    propertyArea: "",
+    layoutName: "",
+    ownerType: "",
+    numberOfOwners: "",
+    yearOfPurchase: "",
+    isPropertyUnderLoan: false,
+    loanAmount: "",
+    monthlyEmi: "",
   });
+  const [docs, setDocs] = useState<Record<DocKey, File | null>>({
+    titleDeed: null,
+    encumbranceCertificate: null,
+    taxReceipt: null,
+    linkDocuments: null,
+    layoutApproval: null,
+    idProof: null,
+  });
+  const [consent, setConsent] = useState(false);
+  const [touched, setTouched] = useState(false);
+  const [tried, setTried] = useState<[boolean, boolean, boolean]>([false, false, false]);
 
-  const fileInputRefs = {
-    titleDeed: useRef<HTMLInputElement>(null),
-    saleAgreement: useRef<HTMLInputElement>(null),
-    taxReceipt: useRef<HTMLInputElement>(null),
-    ec: useRef<HTMLInputElement>(null),
+  const [errModal, setErrModal] = useState<string[] | null>(null);
+  const [picker, setPicker] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState>(null);
+  const clearToast = useCallback(() => setToast(null), []);
+
+  /* Prefill the owner's contact details from the signed in profile. */
+  useEffect(() => {
+    if (!user) return;
+    setForm((f) => ({
+      ...f,
+      ownerName: f.ownerName || user.fullName || user.name || "",
+      ownerMobile: f.ownerMobile || digitsOnly(user.phoneNumber || "").slice(-10),
+      ownerEmail: f.ownerEmail || user.email || "",
+    }));
+  }, [user]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [step, done]);
+
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => {
+    setTouched(true);
+    setForm((f) => ({ ...f, [k]: v }));
   };
 
-  const handleFileChange = (
-    field: keyof typeof documents,
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    if (e.target.files && e.target.files[0]) {
-      setDocuments((prev) => ({ ...prev, [field]: e.target.files![0] }));
+  const dirty = !done && touched;
+  useBeforeUnload(dirty);
+
+  /* ---------- validation, same rules and copy as the app ---------- */
+  const step1Errors = () => {
+    const e: Record<string, string> = {};
+    if (!form.ownerName.trim()) e.ownerName = "Full name is required";
+    if (!form.ownerMobile.trim()) e.ownerMobile = "Mobile number is required";
+    if (!form.ownerEmail.trim()) e.ownerEmail = "Email ID is required";
+    if (!form.propertyType) e.propertyType = "Property type is required";
+    if (!form.propertyLocation.trim()) e.propertyLocation = "Property location is required";
+    if (!form.surveyNumber.trim()) e.surveyNumber = "Survey / Plot number is required";
+    return e;
+  };
+  const step2Errors = () => {
+    const e: Record<string, string> = {};
+    if (!form.ownerType) e.ownerType = "Owner type is required";
+    return e;
+  };
+  const docErrors = () => DOCS.filter((d) => d.required && !docs[d.key]).map((d) => d.err);
+
+  const e1 = tried[0] ? step1Errors() : {};
+  const e2 = tried[1] ? step2Errors() : {};
+
+  const markTried = (i: number) =>
+    setTried((t) => {
+      const n = [...t] as [boolean, boolean, boolean];
+      n[i] = true;
+      return n;
+    });
+
+  const next = () => {
+    if (step === 0) {
+      markTried(0);
+      const e = Object.values(step1Errors());
+      if (e.length) return setErrModal(e);
+      setStep(1);
+    } else if (step === 1) {
+      markTried(1);
+      const e = Object.values(step2Errors());
+      if (e.length) return setErrModal(e);
+      setStep(2);
     }
   };
 
-  const handleRemoveFile = (field: keyof typeof documents) => {
-    setDocuments((prev) => ({ ...prev, [field]: null }));
-    if (fileInputRefs[field].current) {
-      fileInputRefs[field].current!.value = "";
-    }
-  };
-
-  const triggerFileInput = (field: keyof typeof documents) => {
-    fileInputRefs[field].current?.click();
-  };
-
-  const handleSubmit = async () => {
-    if (!isAuthenticated) {
-      router.push("/login");
-      return;
-    }
-
-    if (
-      !documents.titleDeed &&
-      !documents.saleAgreement &&
-      !documents.taxReceipt &&
-      !documents.ec
-    ) {
-      setError("Please upload at least one document");
-      return;
-    }
+  const submit = async () => {
+    markTried(2);
+    const all = [...Object.values(step1Errors()), ...Object.values(step2Errors()), ...docErrors()];
+    if (!consent) all.push("Consent is required to proceed");
+    if (all.length) return setErrModal(all);
+    if (!requireAuth()) return;
 
     try {
       setLoading(true);
-      setError("");
-
-      const data: LegalVerificationData = {
-        titleDeed: documents.titleDeed,
-        saleAgreement: documents.saleAgreement,
-        taxReceipt: documents.taxReceipt,
-        encumbranceCertificate: documents.ec,
-      };
-
-      await legalVerificationApi.apply(data);
-      setShowSuccess(true);
+      await submitLegalVerification({ ...form, ...docs });
+      setDone(true);
     } catch (err) {
       console.error(err);
-      setError("Failed to submit. Please try again.");
+      setToast({ msg: apiErrorMessage(err, "Failed to submit. Please try again."), icon: "error", bad: true });
     } finally {
       setLoading(false);
     }
   };
 
-  const handleModalClose = () => {
-    setShowSuccess(false);
-    router.push("/");
+  /* crumb links: ask first when details would be lost */
+  const onNav = (href: string, e: MouseEvent<HTMLAnchorElement>) => {
+    if (href === "/legal-verification" && onExit && !dirty) {
+      e.preventDefault();
+      onExit();
+      return;
+    }
+    if (dirty) {
+      e.preventDefault();
+      setLeaveTo(href);
+    }
+  };
+  const leave = () => {
+    const to = leaveTo;
+    setLeaveTo(null);
+    if (to === "/legal-verification" && onExit) onExit();
+    else if (to) router.push(to);
   };
 
-  const renderUploadBox = (label: string, field: keyof typeof documents) => {
-    const file = documents[field];
+  const crumb = [{ label: "Home", href: "/" }, { label: "Services" }, { label: "Legal Verification", href: "/legal-verification" }];
+  const band = (
+    <PhBand
+      crumb={crumb}
+      onNav={onNav}
+      title="Legal Verification"
+      sub="Make sure your land is legally safe."
+      stepper={<Stepper labels={STEPS} current={done ? STEPS.length : step} />}
+    />
+  );
 
+  if (done) {
     return (
-      <div className="mb-6">
-        <label className="block text-gray-700 font-medium mb-2">{label}</label>
-        <input
-          type="file"
-          ref={fileInputRefs[field]}
-          onChange={(e) => handleFileChange(field, e)}
-          accept=".pdf,.jpg,.jpeg,.png"
-          className="hidden"
-        />
-        {file ? (
-          <div className="bg-gray-100 rounded-xl p-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center shrink-0">
-                <FileText className="text-red-500 w-6 h-6" />
-              </div>
-              <span className="text-gray-900 font-medium text-sm md:text-base truncate max-w-[150px] sm:max-w-xs">
-                {file.name}
-              </span>
+      <>
+        {band}
+        <main className="wrap">
+          <div className="card result">
+            <div className="result-ic ok">
+              <Ms n="verified" f />
             </div>
-            <button
-              onClick={() => handleRemoveFile(field)}
-              className="w-10 h-10 bg-[#1d2567] rounded-full flex items-center justify-center hover:bg-[#151b4d] transition-colors"
-            >
-              <Trash2 className="text-white w-5 h-5" />
-            </button>
-          </div>
-        ) : (
-          <div
-            className="border-2 border-dashed border-[#2D336B]/30 rounded-xl p-8 flex flex-col items-center justify-center bg-gray-50/50 hover:bg-gray-50 transition-colors cursor-pointer group"
-            onClick={() => triggerFileInput(field)}
-          >
-            <CloudUpload className="w-8 h-8 text-[#2D336B] mb-3 group-hover:scale-110 transition-transform" />
-            <p className="text-gray-500 text-sm mb-1 text-center">
-              Accepted formats: PDF, JPG, PNG.
+            <div className="h2">Documents submitted Successfully!</div>
+            <p className="lead" style={{ marginTop: 8 }}>
+              Our Legal Team will review your documents within 48 to 72 hours.
             </p>
-            <span className="text-[#2D336B] font-bold text-sm">
-              Browse Files
-            </span>
+            <div className="acts">
+              <Link className="btn p l" href="/profile">
+                View my requests
+              </Link>
+              <Link className="btn g l" href="/">
+                Back to Home
+              </Link>
+            </div>
           </div>
-        )}
-      </div>
+        </main>
+      </>
     );
-  };
+  }
+
+  const docTried = tried[2];
 
   return (
-    <div className="max-w-xl mx-auto mb-8 md:mb-20">
-      <section className="bg-white rounded-3xl shadow-xl p-6 md:p-10 border border-gray-100">
-        <div className="flex items-center mb-6">
-          <Link href="/" className="mr-4">
-            <ChevronLeft className="w-6 h-6 text-gray-900" />
-          </Link>
-          <h1 className="text-xl font-bold text-gray-900">Upload Documents</h1>
-        </div>
+    <>
+      {band}
+      <main className="wrap">
+        <div className="split" style={{ marginTop: 28 }}>
+          <div className="card pad fc">
+            <div className="fh">
+              <span className="ibox">
+                <Ms n={STEP_ICON[step]} />
+              </span>
+              <div>
+                <div className="lbl">Step {step + 1} of 3</div>
+                <div className="h3">{STEPS[step]}</div>
+                <div className="muted small">{STEP_SUB[step]}</div>
+              </div>
+            </div>
 
-        <p className="text-gray-500 text-sm mb-8">
-          Accepted formats: PDF, JPG, PNG.
-        </p>
-
-        {error && (
-          <div className="mb-6 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm text-center">
-            {error}
-          </div>
-        )}
-
-        <div className="w-full">
-          {renderUploadBox("Title Deed", "titleDeed")}
-          {renderUploadBox("Sale Agreement", "saleAgreement")}
-          {renderUploadBox("Tax Receipt", "taxReceipt")}
-          {renderUploadBox("Encumbrance Certificate (EC)", "ec")}
-
-          <button
-            onClick={handleSubmit}
-            disabled={loading}
-            className="w-full bg-[#1d2567] hover:bg-[#151b4d] disabled:bg-gray-400 text-white font-semibold py-4 rounded-full shadow-lg transition-colors text-base mt-4 flex items-center justify-center gap-2"
-          >
-            {loading ? (
+            {step === 0 && (
               <>
-                <Loader2 className="w-5 h-5 animate-spin" />
-                Submitting...
+                <div className="sect">
+                  <span className="lbl">Owner Details</span>
+                </div>
+                <div className="fgrid">
+                  <TextField label="Full Name" required value={form.ownerName} onChange={(v) => set("ownerName", v.replace(/[^a-zA-Z\s.]/g, ""))} placeholder="Enter your full name" error={e1.ownerName} autoComplete="name" />
+                  <TextField label="Mobile Number" required prefix="+91" value={form.ownerMobile} onChange={(v) => set("ownerMobile", digitsOnly(v).slice(0, 10))} placeholder="Enter mobile number" inputMode="numeric" error={e1.ownerMobile} autoComplete="tel-national" />
+                  <TextField label="Email ID" required type="email" value={form.ownerEmail} onChange={(v) => set("ownerEmail", v)} placeholder="Enter email ID" error={e1.ownerEmail} autoComplete="email" />
+                  <TextField label="Address" value={form.ownerAddress} onChange={(v) => set("ownerAddress", v)} placeholder="Enter address" autoComplete="street-address" />
+                </div>
+                <div className="sect">
+                  <span className="lbl">Property Details</span>
+                </div>
+                <div className="fgrid">
+                  <SelectField
+                    label="Property Type"
+                    required
+                    value={form.propertyType}
+                    placeholder="Select property type"
+                    error={e1.propertyType}
+                    onOpen={() => {
+                      setPicker(form.propertyType || null);
+                      setPickerOpen(true);
+                    }}
+                  />
+                  <TextField label="Property Location" required icon="location_on" value={form.propertyLocation} onChange={(v) => set("propertyLocation", v)} placeholder="Enter property location" error={e1.propertyLocation} />
+                  <TextField label="Survey / Plot Number" required value={form.surveyNumber} onChange={(v) => set("surveyNumber", v)} placeholder="Enter survey or plot number" error={e1.surveyNumber} />
+                  <TextField label="Total Property Area" value={form.propertyArea} onChange={(v) => set("propertyArea", v)} placeholder="Enter total area" />
+                  <TextField className="full" label="Layout / Project Name" value={form.layoutName} onChange={(v) => set("layoutName", v)} placeholder="Enter layout or project name" />
+                </div>
               </>
-            ) : (
-              "Submit for Verification"
             )}
-          </button>
-        </div>
-      </section>
 
-      <SuccessModal
-        isOpen={showSuccess}
-        onClose={handleModalClose}
-        title="Your Request has been Sent"
-        message="We will notify you once the Admin accepts your request"
+            {step === 1 && (
+              <>
+                <div className="sect">
+                  <span className="lbl">Ownership Details</span>
+                </div>
+                <label className="fl">
+                  Owner Type <i>*</i>
+                </label>
+                <Opts options={OWNER_TYPES} value={form.ownerType || null} onChange={(v) => set("ownerType", v)} />
+                {e2.ownerType && (
+                  <div className="ferr">
+                    <Ms n="error" />
+                    {e2.ownerType}
+                  </div>
+                )}
+                <div className="fgrid" style={{ marginTop: 18 }}>
+                  {form.ownerType && form.ownerType !== "Individual" && (
+                    <TextField label="Number of Owners" value={form.numberOfOwners} onChange={(v) => set("numberOfOwners", digitsOnly(v).slice(0, 3))} placeholder="Enter number of owners" inputMode="numeric" />
+                  )}
+                  <TextField label="Year of Purchase" icon="calendar_month" value={form.yearOfPurchase} onChange={(v) => set("yearOfPurchase", digitsOnly(v).slice(0, 4))} placeholder="Enter year" inputMode="numeric" />
+                </div>
+                <div style={{ marginTop: 22 }}>
+                  <label className="fl">Is the property under any loan?</label>
+                  <Opts two options={["Yes", "No"]} value={form.isPropertyUnderLoan ? "Yes" : "No"} onChange={(v) => set("isPropertyUnderLoan", v === "Yes")} />
+                </div>
+                {form.isPropertyUnderLoan && (
+                  <div className="reveal fgrid" style={{ marginTop: 14 }}>
+                    <TextField label="Loan Amount" prefix="₹" value={form.loanAmount} onChange={(v) => set("loanAmount", v)} placeholder="Enter loan amount" inputMode="numeric" />
+                    <TextField label="Monthly EMI" prefix="₹" value={form.monthlyEmi} onChange={(v) => set("monthlyEmi", v)} placeholder="Enter monthly EMI" inputMode="numeric" />
+                  </div>
+                )}
+              </>
+            )}
+
+            {step === 2 && (
+              <>
+                <div className="sect">
+                  <span className="lbl">Property Documents</span>
+                </div>
+                {DOCS.map((d) => (
+                  <DocRow
+                    key={d.key}
+                    label={d.label}
+                    required={d.required}
+                    file={docs[d.key]}
+                    error={docTried && d.required}
+                    onPick={(f) => {
+                      setTouched(true);
+                      setDocs((p) => ({ ...p, [d.key]: f }));
+                    }}
+                    onRemove={() => setDocs((p) => ({ ...p, [d.key]: null }))}
+                  />
+                ))}
+                <Consent checked={consent} onToggle={() => setConsent((c) => !c)} text="I confirm that the information provided is correct." />
+              </>
+            )}
+
+            <div className="acts">
+              {step === 0 ? (
+                <span />
+              ) : (
+                <button type="button" className="btn g" onClick={() => setStep(step - 1)} disabled={loading}>
+                  <Ms n="arrow_back" />
+                  Back
+                </button>
+              )}
+              {step < 2 ? (
+                <button type="button" className="btn p" onClick={next}>
+                  Next
+                  <Ms n="arrow_forward" />
+                </button>
+              ) : (
+                <button type="button" className={`btn p${!consent ? " is-off" : ""}`} onClick={submit} disabled={loading || !consent}>
+                  {loading ? (
+                    <>
+                      <Spinner />
+                      Submitting...
+                    </>
+                  ) : (
+                    <>
+                      Submit
+                      <Ms n="send" />
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
+          <SideCard />
+        </div>
+      </main>
+
+      <PickerModal
+        open={pickerOpen}
+        title="Select property type"
+        icon="home_work"
+        options={PROPERTY_TYPES}
+        value={picker}
+        onSelect={setPicker}
+        onCancel={() => setPickerOpen(false)}
+        onDone={() => {
+          if (picker) set("propertyType", picker);
+          setPickerOpen(false);
+        }}
       />
-    </div>
+      <ErrorListModal open={!!errModal} title="Please fill all mandatory fields:" errors={errModal || []} onClose={() => setErrModal(null)} />
+      <LeaveModal open={!!leaveTo} onStay={() => setLeaveTo(null)} onLeave={leave} />
+      <Toast toast={toast} onDone={clearToast} />
+    </>
   );
 }

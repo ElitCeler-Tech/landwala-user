@@ -1,75 +1,83 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { useParams } from "next/navigation";
-import Header from "@/components/Header";
-import Contact from "@/components/Contact";
-import Footer from "@/components/Footer";
-import SuccessModal from "@/components/SuccessModal";
-import {
-  layoutsApi,
-  Layout,
-  LayoutSlot,
-  enquiriesApi,
-  wishlistApi,
-} from "@/lib/api";
-import { useRequireAuth } from "@/hooks/useRequireAuth";
-import {
-  MapPin,
-  Loader2,
-  Grid3X3,
-  Share2,
-  Heart,
-  ImageIcon,
-  ZoomIn,
-  ZoomOut,
-  RotateCcw,
-  Maximize2,
-  Minimize2,
-  X,
-} from "lucide-react";
-import Image from "next/image";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import { layoutsApi, Layout, LayoutSlot, enquiriesApi } from "@/lib/api";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { Crumb, HelpCard, Ms, Overlay, Spinner, Toast } from "@/components/v2/services2/svcUi";
+import type { ToastState } from "@/components/v2/services2/svcUi";
+import { useLayoutWishlist } from "@/components/v2/services2/useLayoutWishlist";
 
-const svgHoverStyles = `
-    .svg-plot-group {
-        cursor: pointer;
-        transition: transform 0.3s ease, filter 0.3s ease, opacity 0.3s ease;
-        transform-origin: center center;
-        transform-box: fill-box;
-    }
-    .svg-plot-group:hover {
-        transform: scale(1.15);
-        filter: drop-shadow(0 0 12px rgba(59, 130, 246, 0.8)) brightness(1.1);
-    }
-    .svg-plot-group:hover path,
-    .svg-plot-group:hover rect,
-    .svg-plot-group:hover polygon {
-        fill: rgba(59, 130, 246, 0.6) !important;
-        stroke: #2563eb !important;
-        stroke-width: 2px !important;
-    }
-    .svg-plot-group.selected {
-        transform: scale(1.15);
-        filter: drop-shadow(0 0 16px rgba(37, 99, 235, 0.9)) brightness(1.15);
-    }
-    .svg-plot-group.selected path,
-    .svg-plot-group.selected rect,
-    .svg-plot-group.selected polygon {
-        fill: rgba(37, 99, 235, 0.7) !important;
-        stroke: #1d4ed8 !important;
-        stroke-width: 3px !important;
-    }
-    .svg-container {
-        transition: transform 0.3s ease;
-        transform-origin: center center;
-    }
-`;
+/* Layout detail (plotview.dart): Layout view (the uploaded SVG plan, or a plan drawn from
+   the slots when there is none) and Plots view (search + tiles). Plot Details sits in the
+   side card on desktop and in a sheet on phones; sold plots open a sheet with the request
+   disabled. Request Details posts an enquiry. */
+
+const short = (n: string) => n.replace(/^plot\s*/i, "").trim() || n;
+const norm = (n: string) => n.toString().toLowerCase().trim();
+const statusText = (s: LayoutSlot["status"]) => (s === "available" ? "Available" : s === "sold" ? "Sold" : "Not Available");
+const statusPill = (s: LayoutSlot["status"]) => (s === "available" ? "green" : s === "sold" ? "red" : "grey");
+const areaText = (s: LayoutSlot) => (s.width && s.height ? `${s.width} X ${s.height} (${s.area})` : s.area);
+
+function PlotKv({ slot }: { slot: LayoutSlot }) {
+  return (
+    <>
+      <div className="kv">
+        <span>Plot No</span>
+        <b>{short(slot.plotNumber)}</b>
+      </div>
+      <div className="kv">
+        <span>Area</span>
+        <b>{areaText(slot)}</b>
+      </div>
+      <div className="kv">
+        <span>Facing</span>
+        <b>{slot.facing}</b>
+      </div>
+      <div className="kv">
+        <span>Price</span>
+        <b>{slot.priceFormatted}</b>
+      </div>
+      <div className="kv">
+        <span>Status</span>
+        <b>
+          <span className={`pill ${statusPill(slot.status)}`}>{statusText(slot.status)}</span>
+        </b>
+      </div>
+    </>
+  );
+}
+
+function RequestBlock({ slot, loading, onRequest }: { slot: LayoutSlot; loading: boolean; onRequest: () => void }) {
+  const open = slot.status === "available";
+  return (
+    <>
+      <button type="button" className={`btn p block l${open ? "" : " is-off"}`} disabled={!open || loading} onClick={onRequest}>
+        {loading ? (
+          <>
+            <Spinner />
+            Sending...
+          </>
+        ) : (
+          "Request Details"
+        )}
+      </button>
+      <p className="small muted" style={{ textAlign: "center", marginTop: 8 }}>
+        {open ? "Sends an enquiry for this plot. It shows up in My Requests." : slot.status === "sold" ? "This plot is sold." : "This plot is not available."}
+      </p>
+    </>
+  );
+}
 
 export default function LayoutDetailsPage() {
   const params = useParams();
+  const router = useRouter();
   const layoutId = params.id as string;
+  const { requireAuth } = useRequireAuth();
+  const wish = useLayoutWishlist();
 
   const [layout, setLayout] = useState<Layout | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<LayoutSlot | null>(null);
@@ -77,39 +85,25 @@ export default function LayoutDetailsPage() {
   const [error, setError] = useState<string | null>(null);
   const [enquiryLoading, setEnquiryLoading] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [showPlots, setShowPlots] = useState(false);
+  const [tab, setTab] = useState<"layout" | "plots">("layout");
   const [svgContent, setSvgContent] = useState<string | null>(null);
   const [svgLoading, setSvgLoading] = useState(false);
-  const [selectedPlotNumber, setSelectedPlotNumber] = useState<string | null>(
-    null,
-  );
   const [zoomLevel, setZoomLevel] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isWishlisted, setIsWishlisted] = useState(false);
-  const [wishlistLoading, setWishlistLoading] = useState(false);
+  const [sheet, setSheet] = useState<LayoutSlot | null>(null);
+  const [q, setQ] = useState("");
+  const [toast, setToast] = useState<ToastState>(null);
+  const clearToast = useCallback(() => setToast(null), []);
+  const svgHost = useRef<HTMLDivElement>(null);
+  const svgHostFull = useRef<HTMLDivElement>(null);
 
-  // Zoom controls
   const handleZoomIn = () => setZoomLevel((prev) => Math.min(prev + 0.25, 3));
-  const handleZoomOut = () =>
-    setZoomLevel((prev) => Math.max(prev - 0.25, 0.5));
+  const handleZoomOut = () => setZoomLevel((prev) => Math.max(prev - 0.25, 0.5));
   const handleZoomReset = () => setZoomLevel(1);
-  const toggleFullscreen = () => setIsFullscreen((prev) => !prev);
-
-  // ESC key to close fullscreen
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isFullscreen) {
-        setIsFullscreen(false);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isFullscreen]);
 
   useEffect(() => {
     const fetchLayout = async () => {
       if (!layoutId) return;
-
       try {
         setLoading(true);
         const data = await layoutsApi.getLayoutById(layoutId);
@@ -121,140 +115,94 @@ export default function LayoutDetailsPage() {
         setLoading(false);
       }
     };
-
     fetchLayout();
   }, [layoutId]);
 
-  // Fetch and process SVG content
+  /* Fetch the uploaded SVG through the proxy and tag the "plot N" groups so they can be
+     hovered and tapped. */
   useEffect(() => {
     const fetchAndProcessSvg = async () => {
       if (!layout?.layoutImageUrl) return;
-
       try {
         setSvgLoading(true);
-        // Use proxy API to avoid CORS issues when fetching from S3
         const proxyUrl = `/api/proxy-svg?url=${encodeURIComponent(layout.layoutImageUrl)}`;
         const response = await fetch(proxyUrl);
         const svgText = await response.text();
-
-        // Parse the SVG
         const parser = new DOMParser();
         const svgDoc = parser.parseFromString(svgText, "image/svg+xml");
         const svgElement = svgDoc.querySelector("svg");
-
         if (svgElement) {
-          // Find all groups that match the pattern:
-          // - id starts with "g" followed by numbers (e.g., g4107)
-          // - has inkscape:label attribute with "plot" followed by a number
-          const allGroups = svgElement.querySelectorAll("g[id]");
-
-          allGroups.forEach((group) => {
+          svgElement.querySelectorAll("g[id]").forEach((group) => {
             const id = group.getAttribute("id");
             const inkscapeLabel = group.getAttribute("inkscape:label");
-
-            // Check if id matches pattern g followed by numbers
             const idMatches = id && /^g\d+$/.test(id);
-
-            // Check if inkscape:label matches "plot" followed by numbers
-            const labelMatches =
-              inkscapeLabel && /^plot\s*\d+$/i.test(inkscapeLabel);
-
+            const labelMatches = inkscapeLabel && /^plot\s*\d+$/i.test(inkscapeLabel);
             if (idMatches && labelMatches) {
-              // Add the hover class and data attribute
               group.classList.add("svg-plot-group");
-
-              // Store the full inkscape:label value for matching with slot data
-              // e.g., "plot 1", "plot 2", etc.
-              group.setAttribute(
-                "data-plot-label",
-                inkscapeLabel.toLowerCase().trim(),
-              );
+              group.setAttribute("data-plot-label", inkscapeLabel.toLowerCase().trim());
             }
           });
-
-          // Add responsive styles to SVG
           svgElement.setAttribute("width", "100%");
           svgElement.setAttribute("height", "auto");
           svgElement.style.maxWidth = "100%";
-
-          // Serialize back to string
-          const serializer = new XMLSerializer();
-          const modifiedSvg = serializer.serializeToString(svgElement);
-          setSvgContent(modifiedSvg);
+          setSvgContent(new XMLSerializer().serializeToString(svgElement));
         }
       } catch (err) {
         console.error("Error fetching SVG:", err);
-        // Fallback to image if SVG fetch fails
         setSvgContent(null);
       } finally {
         setSvgLoading(false);
       }
     };
-
     fetchAndProcessSvg();
   }, [layout?.layoutImageUrl]);
 
-  // Handle click on SVG plot groups
+  /* keep the SVG highlight in step with the selected plot, whichever view picked it */
+  useEffect(() => {
+    [svgHost.current, svgHostFull.current].forEach((host) => {
+      if (!host) return;
+      host.querySelectorAll(".svg-plot-group.selected").forEach((el) => el.classList.remove("selected"));
+      if (!selectedSlot) return;
+      host.querySelectorAll(".svg-plot-group").forEach((el) => {
+        const lb = el.getAttribute("data-plot-label") || "";
+        if (lb === norm(selectedSlot.plotNumber) || short(lb) === norm(short(selectedSlot.plotNumber))) el.classList.add("selected");
+      });
+    });
+  }, [selectedSlot, svgContent, isFullscreen, tab]);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const h = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsFullscreen(false);
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [isFullscreen]);
+
+  const isPhone = () => typeof window !== "undefined" && window.innerWidth <= 1080;
+
+  const pickSlot = useCallback((slot: LayoutSlot) => {
+    setSelectedSlot(slot);
+    if (slot.status !== "available" || isPhone()) setSheet(slot);
+  }, []);
+
   const handleSvgClick = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      const target = event.target as Element;
-      const plotGroup = target.closest(".svg-plot-group");
-
-      if (plotGroup) {
-        const plotLabel = plotGroup.getAttribute("data-plot-label");
-        setSelectedPlotNumber(plotLabel);
-
-        // Find the corresponding slot from the layout data
-        // Match by plotNumber (case-insensitive) as it lines up with SVG labels
-        if (layout && plotLabel) {
-          const slot = layout.slots.find(
-            (s) =>
-              s.plotNumber.toString().toLowerCase().trim() ===
-              plotLabel.toLowerCase().trim(),
-          );
-          if (slot) {
-            setSelectedSlot(slot);
-          }
-        }
-
-        // Remove selected class from all groups
-        document.querySelectorAll(".svg-plot-group.selected").forEach((el) => {
-          el.classList.remove("selected");
-        });
-
-        // Add selected class to clicked group
-        plotGroup.classList.add("selected");
-
-        // Close fullscreen mode if open (don't force showPlots anymore)
-        setIsFullscreen(false);
-      }
+      const plotGroup = (event.target as Element).closest(".svg-plot-group");
+      if (!plotGroup || !layout) return;
+      const plotLabel = plotGroup.getAttribute("data-plot-label") || "";
+      const slot =
+        layout.slots.find((s) => norm(s.plotNumber) === plotLabel) ||
+        layout.slots.find((s) => norm(short(s.plotNumber)) === norm(short(plotLabel)));
+      setIsFullscreen(false);
+      if (slot) pickSlot(slot);
     },
-    [layout],
+    [layout, pickSlot],
   );
-
-  const { requireAuth } = useRequireAuth();
-
-  const handleWishlist = async () => {
-    if (!layout) return;
-    if (!requireAuth()) return;
-    try {
-      setWishlistLoading(true);
-      await wishlistApi.add({
-        type: "LAYOUT",
-        layoutId: layout.id,
-      });
-      setIsWishlisted(true);
-    } catch (err) {
-      console.error("Error adding to wishlist:", err);
-    } finally {
-      setWishlistLoading(false);
-    }
-  };
 
   const handleEnquiry = async (slot: LayoutSlot) => {
     if (enquiryLoading || !layout) return;
     if (!requireAuth()) return;
-
     try {
       setEnquiryLoading(true);
       await enquiriesApi.submit({
@@ -263,478 +211,400 @@ export default function LayoutDetailsPage() {
         slotId: slot.id,
         message: "I'd like to know more.",
       });
+      setSheet(null);
       setShowSuccessModal(true);
     } catch (err) {
       console.error("Error submitting enquiry:", err);
-      alert("Failed to submit enquiry. Please try again.");
+      setToast({ msg: "Failed to submit request", icon: "error", bad: true });
     } finally {
       setEnquiryLoading(false);
     }
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "available":
-        return "bg-green-500";
-      case "sold":
-        return "bg-red-500";
-      case "not_available":
-        return "bg-gray-500";
-      default:
-        return "bg-gray-400";
-    }
-  };
+  const sections = useMemo(() => {
+    if (!layout) return [] as [string, LayoutSlot[]][];
+    const bySec = layout.slotsBySection && Object.keys(layout.slotsBySection).length ? layout.slotsBySection : { "": layout.slots };
+    return Object.entries(bySec);
+  }, [layout]);
 
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case "available":
-        return "Available";
-      case "sold":
-        return "Sold";
-      case "not_available":
-        return "Not Available";
-      default:
-        return status;
+  const rowSection = useMemo(() => {
+    if (!sections.length) return null;
+    if (selectedSlot) {
+      const hit = sections.find(([, slots]) => slots.some((s) => s.id === selectedSlot.id));
+      if (hit) return hit;
     }
-  };
+    return sections[0];
+  }, [sections, selectedSlot]);
+
+  const query = norm(short(q));
+  const filtered = useMemo(
+    () =>
+      sections
+        .map(([sec, slots]) => [sec, query ? slots.filter((s) => norm(short(s.plotNumber)).includes(query)) : slots] as [string, LayoutSlot[]])
+        .filter(([, slots]) => slots.length > 0),
+    [sections, query],
+  );
+  const foundCount = filtered.reduce((n, [, s]) => n + s.length, 0);
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-white font-sans text-gray-900">
+      <>
         <Header />
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="text-center">
-            <Loader2 className="w-12 h-12 animate-spin text-[#2e3675] mx-auto mb-4" />
-            <p className="text-gray-500">Loading layout details...</p>
+        <main className="wrap">
+          <div className="card" style={{ marginTop: 28 }}>
+            <div className="empty">
+              <Spinner />
+              <p className="muted small">Loading layout details...</p>
+            </div>
           </div>
-        </div>
+        </main>
         <Footer />
-      </main>
+      </>
     );
   }
 
   if (error || !layout) {
     return (
-      <main className="min-h-screen bg-white font-sans text-gray-900">
+      <>
         <Header />
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="text-center">
-            <p className="text-gray-500 mb-4">{error || "Layout not found"}</p>
-            <Link
-              href="/layouts/explore"
-              className="px-6 py-2 bg-[#2e3675] text-white rounded-lg hover:bg-[#1d2567] transition-colors"
-            >
-              Back to Layouts
-            </Link>
+        <main className="wrap">
+          <div className="card" style={{ marginTop: 28 }}>
+            <div className="empty">
+              <span className="ibox">
+                <Ms n="error" />
+              </span>
+              <div className="h4">{error || "Layout not found"}</div>
+              <Link href="/layouts/explore" className="btn g s" style={{ marginTop: 8 }}>
+                Back to Layouts
+              </Link>
+            </div>
           </div>
-        </div>
+        </main>
         <Footer />
-      </main>
+      </>
     );
   }
 
-  return (
-    <main className="min-h-screen bg-white font-sans text-gray-900">
-      <Header />
+  const soldCount = layout.slots.filter((s) => s.status === "sold").length;
+  const saved = wish.favIds.has(layout.id);
 
-      <div className="max-w-7xl mx-auto px-4 md:px-6 py-8">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-medium text-black">Layouts</h1>
-        </div>
+  const zoomCtl = (
+    <div className="zoom">
+      <button type="button" onClick={handleZoomIn} aria-label="Zoom in">
+        <Ms n="add" />
+      </button>
+      <button type="button" onClick={handleZoomOut} aria-label="Zoom out">
+        <Ms n="remove" />
+      </button>
+      <button type="button" onClick={handleZoomReset} aria-label="Reset zoom" className="pct">
+        {Math.round(zoomLevel * 100)}%
+      </button>
+      <button type="button" onClick={() => setIsFullscreen((v) => !v)} aria-label={isFullscreen ? "Exit full screen" : "Full screen"}>
+        <Ms n={isFullscreen ? "close_fullscreen" : "open_in_full"} />
+      </button>
+    </div>
+  );
 
-        {/* 1. Layout Summary Card */}
-        <div className="bg-white border border-gray-100 rounded-3xl p-3 shadow-sm flex flex-col md:flex-row items-center gap-6 mb-12">
-          <div className="relative w-full md:w-[450px] h-[280px] rounded-2xl overflow-hidden shrink-0">
-            <Image
-              src={layout.imageUrl}
-              alt={layout.title}
-              fill
-              className="object-cover"
-              unoptimized
-            />
+  const svgPlan = (full: boolean) => (
+    <div className="plan">
+      <div className="plan-svg">
+        <div
+          ref={full ? svgHostFull : svgHost}
+          className="svg-in"
+          onClick={handleSvgClick}
+          style={{ transform: `scale(${zoomLevel})` }}
+          dangerouslySetInnerHTML={{ __html: svgContent || "" }}
+        />
+      </div>
+      <div className="foot">
+        <span className="small muted" style={{ fontWeight: 700 }}>
+          Tap a plot to see its details
+        </span>
+        {zoomCtl}
+      </div>
+    </div>
+  );
+
+  const drawnPlan = (
+    <div className="plan">
+      {sections.map(([sec, slots]) => (
+        <div key={sec || "all"}>
+          {sec && <div className="road">{sec}</div>}
+          <div className="pr">
+            {slots.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className={`pl${s.status !== "available" ? " sold" : ""}${selectedSlot?.id === s.id ? " sel" : ""}`}
+                onClick={() => pickSlot(s)}
+              >
+                {short(s.plotNumber)}
+              </button>
+            ))}
           </div>
-          <div className="flex-1 w-full p-4">
-            <div className="flex justify-between items-start">
-              <div>
-                <h2 className="text-3xl font-bold text-gray-900 mb-3">
-                  {layout.title}
-                </h2>
-                <p className="text-gray-500 text-lg mb-8">{layout.location}</p>
-                <p className="text-black font-bold text-xl">
-                  Land | {layout.priceRange}
-                </p>
+        </div>
+      ))}
+    </div>
+  );
+
+  return (
+    <>
+      <Header />
+      <div className="ph-band">
+        <div className="wrap">
+          <Crumb items={[{ label: "Home", href: "/" }, { label: "Layouts", href: "/layouts/explore" }, { label: layout.title }]} />
+          <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap" }}>
+            <div>
+              <h1 className="h1">{layout.title}</h1>
+              <div className="row" style={{ gap: 4, marginTop: 4, color: "var(--ink-2)" }}>
+                <Ms n="location_on" />
+                {layout.location}
               </div>
-              <div className="flex gap-2">
-                <button className="p-2 hover:bg-gray-100 rounded-full transition-colors">
-                  <Share2 className="w-6 h-6 text-gray-600" />
-                </button>
-                <button
-                  onClick={handleWishlist}
-                  disabled={wishlistLoading}
-                  className="p-2 hover:bg-gray-100 rounded-full transition-colors"
-                >
-                  <Heart
-                    className={`w-6 h-6 ${isWishlisted ? "fill-red-500 text-red-500" : "text-gray-600"}`}
-                  />
-                </button>
+              <div className="row" style={{ gap: 8, marginTop: 14, flexWrap: "wrap" }}>
+                <span className="pill grey">Total: {layout.totalSlots}</span>
+                <span className="pill green">Available: {layout.availableSlots}</span>
+                <span className="pill red">Sold: {soldCount}</span>
               </div>
             </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* 2. Left Column: Map & Selector */}
-          <div className="lg:col-span-2">
-            {/* Inject SVG hover styles */}
-            <style dangerouslySetInnerHTML={{ __html: svgHoverStyles }} />
-
-            {/* Toggle between Visual Map and Plot Selection */}
-            <LayoutGroup>
-              {/* Fullscreen Overlay */}
-              <AnimatePresence>
-                {isFullscreen && (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
-                    onClick={(e) => {
-                      if (e.target === e.currentTarget) toggleFullscreen();
-                    }}
-                  >
-                    <motion.div
-                      layoutId="svg-map-container"
-                      className="relative w-full h-full max-w-[95vw] max-h-[95vh] bg-gray-50 rounded-2xl overflow-hidden border border-gray-200"
-                    >
-                      {/* Fullscreen Controls */}
-                      <div className="absolute top-4 right-4 z-30 flex gap-2">
-                        <div className="flex flex-col gap-2 bg-white/90 backdrop-blur-sm rounded-xl p-2 shadow-lg border border-gray-200">
-                          <button
-                            onClick={handleZoomIn}
-                            className="p-2 hover:bg-blue-50 rounded-lg transition-colors group"
-                            title="Zoom In"
-                          >
-                            <ZoomIn className="w-5 h-5 text-gray-600 group-hover:text-blue-600" />
-                          </button>
-                          <button
-                            onClick={handleZoomOut}
-                            className="p-2 hover:bg-blue-50 rounded-lg transition-colors group"
-                            title="Zoom Out"
-                          >
-                            <ZoomOut className="w-5 h-5 text-gray-600 group-hover:text-blue-600" />
-                          </button>
-                          <div className="h-px bg-gray-200 my-1" />
-                          <button
-                            onClick={handleZoomReset}
-                            className="p-2 hover:bg-blue-50 rounded-lg transition-colors group"
-                            title="Reset Zoom"
-                          >
-                            <RotateCcw className="w-5 h-5 text-gray-600 group-hover:text-blue-600" />
-                          </button>
-                          <div className="text-xs text-center text-gray-500 font-medium">
-                            {Math.round(zoomLevel * 100)}%
-                          </div>
-                        </div>
-                        <button
-                          onClick={toggleFullscreen}
-                          className="h-fit p-3 bg-white/90 backdrop-blur-sm hover:bg-red-50 rounded-xl transition-colors group shadow-lg border border-gray-200"
-                          title="Exit Fullscreen"
-                        >
-                          <X className="w-5 h-5 text-gray-600 group-hover:text-red-600" />
-                        </button>
-                      </div>
-
-                      {/* Fullscreen SVG Content */}
-                      <div className="overflow-auto w-full h-full cursor-grab active:cursor-grabbing p-4">
-                        <div
-                          onClick={handleSvgClick}
-                          className="svg-container w-full min-w-fit"
-                          style={{
-                            transform: `scale(${zoomLevel})`,
-                            transformOrigin: "top left",
-                          }}
-                          dangerouslySetInnerHTML={{ __html: svgContent || "" }}
-                        />
-                      </div>
-
-                      {/* Fullscreen Hint */}
-                      {!selectedSlot && (
-                        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/70 text-white text-sm px-4 py-2 rounded-full">
-                          Press ESC or click outside to exit • Hover over plots
-                          to see them
-                        </div>
-                      )}
-                    </motion.div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {/* Normal View Container */}
-              <motion.div
-                layoutId={!isFullscreen ? "svg-map-container" : undefined}
-                className="relative rounded-2xl overflow-hidden bg-gray-50 border border-gray-200 mb-8 w-full"
-              >
-                {!showPlots ? (
-                  /* Interactive SVG Map */
-                  <div className="relative">
-                    {/* Zoom Controls */}
-                    {svgContent && (
-                      <div className="absolute top-4 right-4 z-20 flex flex-col gap-2 bg-white/90 backdrop-blur-sm rounded-xl p-2 shadow-lg border border-gray-200">
-                        <button
-                          onClick={handleZoomIn}
-                          className="p-2 hover:bg-blue-50 rounded-lg transition-colors group"
-                          title="Zoom In"
-                        >
-                          <ZoomIn className="w-5 h-5 text-gray-600 group-hover:text-blue-600" />
-                        </button>
-                        <button
-                          onClick={handleZoomOut}
-                          className="p-2 hover:bg-blue-50 rounded-lg transition-colors group"
-                          title="Zoom Out"
-                        >
-                          <ZoomOut className="w-5 h-5 text-gray-600 group-hover:text-blue-600" />
-                        </button>
-                        <div className="h-px bg-gray-200 my-1" />
-                        <button
-                          onClick={handleZoomReset}
-                          className="p-2 hover:bg-blue-50 rounded-lg transition-colors group"
-                          title="Reset Zoom"
-                        >
-                          <RotateCcw className="w-5 h-5 text-gray-600 group-hover:text-blue-600" />
-                        </button>
-                        <div className="h-px bg-gray-200 my-1" />
-                        <button
-                          onClick={toggleFullscreen}
-                          className="p-2 hover:bg-blue-50 rounded-lg transition-colors group"
-                          title="Fullscreen"
-                        >
-                          <Maximize2 className="w-5 h-5 text-gray-600 group-hover:text-blue-600" />
-                        </button>
-                        <div className="text-xs text-center text-gray-500 font-medium">
-                          {Math.round(zoomLevel * 100)}%
-                        </div>
-                      </div>
-                    )}
-
-                    {svgLoading ? (
-                      <div className="flex items-center justify-center py-20">
-                        <Loader2 className="w-8 h-8 animate-spin text-[#2e3675]" />
-                      </div>
-                    ) : svgContent ? (
-                      <div className="overflow-auto max-h-[600px] cursor-grab active:cursor-grabbing">
-                        <div
-                          onClick={handleSvgClick}
-                          className="svg-container w-full min-w-fit"
-                          style={{
-                            transform: `scale(${zoomLevel})`,
-                            transformOrigin: "top left",
-                          }}
-                          dangerouslySetInnerHTML={{ __html: svgContent }}
-                        />
-                      </div>
-                    ) : (
-                      /* Fallback to Image if SVG fetch fails */
-                      <Image
-                        src={layout.layoutImageUrl}
-                        alt={`${layout.title} Map`}
-                        width={1200}
-                        height={800}
-                        className="w-full h-auto object-contain"
-                        unoptimized
-                      />
-                    )}
-
-                    {/* Hint overlay */}
-                    {svgContent && !selectedSlot && (
-                      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/70 text-white text-sm px-4 py-2 rounded-full">
-                        Hover over plots to see them • Click to select
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  /* Plot Selection Grid */
-                  <div className="bg-white p-6">
-                    {/* Header with back button */}
-                    <div className="flex items-center justify-between mb-6">
-                      <h3 className="text-lg font-bold text-gray-800">
-                        Select a Plot
-                      </h3>
-                      <button
-                        onClick={() => setShowPlots(false)}
-                        className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#2e3675] bg-[#2e3675]/10 hover:bg-[#2e3675]/20 rounded-lg transition-colors cursor-pointer"
-                      >
-                        <ImageIcon className="w-4 h-4" />
-                        View Layout Image
-                      </button>
-                    </div>
-
-                    {/* Legend */}
-                    <div className="flex items-center gap-6 mb-6 pb-6 border-b border-gray-100">
-                      <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 rounded-full bg-green-500"></div>
-                        <span className="text-sm text-gray-600">Available</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 rounded-full bg-red-500"></div>
-                        <span className="text-sm text-gray-600">Sold</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 rounded-full bg-gray-500"></div>
-                        <span className="text-sm text-gray-600">
-                          Not Available
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Plot Grid */}
-                    {Object.entries(layout.slotsBySection).map(
-                      ([section, slots]) => (
-                        <div key={section} className="mb-8 last:mb-0">
-                          <h4 className="text-md font-semibold text-gray-700 mb-4">
-                            {section}
-                          </h4>
-                          <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 gap-3">
-                            {slots.map((slot) => (
-                              <button
-                                key={slot.id}
-                                onClick={() => setSelectedSlot(slot)}
-                                disabled={slot.status !== "available"}
-                                className={`aspect-square rounded-lg flex items-center justify-center text-sm font-medium transition-all ${
-                                  selectedSlot?.id === slot.id
-                                    ? "bg-[#2e3675] text-white shadow-lg scale-110 z-10"
-                                    : slot.status === "available"
-                                      ? "bg-green-100 text-green-800 hover:bg-green-200 border border-green-200"
-                                      : slot.status === "sold"
-                                        ? "bg-red-50 text-red-400 border border-red-100 cursor-not-allowed"
-                                        : "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
-                                }`}
-                              >
-                                {slot.plotNumber}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      ),
-                    )}
-                  </div>
-                )}
-              </motion.div>
-            </LayoutGroup>
-          </div>
-
-          {/* 3. Right Column: Sticky Details */}
-          <div className="lg:col-span-1">
-            <div className="sticky top-24">
-              {selectedSlot ? (
-                <div className="bg-gray-50 rounded-2xl p-8 border border-gray-200">
-                  <h3 className="text-2xl font-bold text-gray-900 mb-6 uppercase">
-                    PLOT NO : {selectedSlot.plotNumber}
-                  </h3>
-
-                  <div className="space-y-4 mb-8">
-                    <div className="flex items-start text-gray-700 font-medium">
-                      <span className="w-24 shrink-0 text-gray-900">
-                        Size :
-                      </span>
-                      <span>
-                        {selectedSlot.width && selectedSlot.height ? (
-                          <>
-                            {selectedSlot.width} X {selectedSlot.height}
-                          </>
-                        ) : null}{" "}
-                        ({selectedSlot.area})
-                      </span>
-                    </div>
-                    <div className="flex items-start text-gray-700 font-medium">
-                      <span className="w-24 shrink-0 text-gray-900">
-                        Facing :
-                      </span>
-                      <span>{selectedSlot.facing}</span>
-                    </div>
-                    <div className="flex items-start text-gray-700 font-medium">
-                      <span className="w-24 shrink-0 text-gray-900">
-                        Status :
-                      </span>
-                      <span
-                        className={`${
-                          selectedSlot.status === "available"
-                            ? "text-green-600"
-                            : "text-red-500"
-                        }`}
-                      >
-                        {getStatusText(selectedSlot.status)}
-                      </span>
-                    </div>
-                    <div className="flex items-start text-gray-700 font-medium">
-                      <span className="w-24 shrink-0 text-gray-900">
-                        Price :
-                      </span>
-                      <span>{selectedSlot.priceFormatted}</span>
-                    </div>
-                  </div>
-
-                  {selectedSlot.status === "available" && (
-                    <button
-                      onClick={() => handleEnquiry(selectedSlot)}
-                      disabled={enquiryLoading}
-                      className="w-full bg-[#2e3675] hover:bg-[#232958] text-white font-medium py-3.5 rounded-lg transition-colors shadow-lg cursor-pointer disabled:opacity-70"
-                    >
-                      {enquiryLoading ? (
-                        <span className="flex items-center justify-center gap-2">
-                          <Loader2 className="w-5 h-5 animate-spin" />
-                          Sending...
-                        </span>
-                      ) : (
-                        "Request Details"
-                      )}
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className="bg-gray-50 rounded-2xl p-8 border border-gray-200 text-center">
-                  <Grid3X3 className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-                  <h3 className="text-lg font-bold text-gray-900 mb-2">
-                    Select a Plot
-                  </h3>
-                  <p className="text-gray-500">
-                    Click on a plot number from the grid to view its details and
-                    pricing.
-                  </p>
-
-                  {/* Legend Reminder */}
-                  <div className="mt-8 pt-6 border-t border-gray-200 text-left">
-                    <p className="text-sm font-semibold mb-3">Statistics:</p>
-                    <div className="space-y-2 text-sm text-gray-600">
-                      <div className="flex justify-between">
-                        <span>Total Plots:</span>
-                        <span className="font-medium text-gray-900">
-                          {layout.totalSlots}
-                        </span>
-                      </div>
-                      <div className="flex justify-between text-green-700">
-                        <span>Available:</span>
-                        <span className="font-medium">
-                          {layout.availableSlots}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
+            <div className="row">
+              <button type="button" className="btn g s" onClick={() => wish.toggle(layout.id)} disabled={wish.busy.has(layout.id)}>
+                <Ms n="favorite" f={saved} style={saved ? { color: "var(--red)" } : undefined} />
+                {saved ? "Saved" : "Save"}
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      <Contact />
+      <main className="wrap">
+        <div className="split" style={{ marginTop: 28 }}>
+          <div className="stack g16">
+            <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+              <div className="seg" role="tablist">
+                <a href="#layout" role="tab" aria-selected={tab === "layout"} className={tab === "layout" ? "on" : ""} onClick={(e) => { e.preventDefault(); setTab("layout"); }}>
+                  <Ms n="map" />
+                  Layout
+                </a>
+                <a href="#plots" role="tab" aria-selected={tab === "plots"} className={tab === "plots" ? "on" : ""} onClick={(e) => { e.preventDefault(); setTab("plots"); }}>
+                  <Ms n="grid_view" />
+                  Plots
+                </a>
+              </div>
+              {tab === "layout" && <span className="small muted">Tap a plot to see its details</span>}
+            </div>
+
+            {tab === "layout" ? (
+              <>
+                <div className="card pad">
+                  {svgLoading ? (
+                    <div className="plan">
+                      <div className="empty" style={{ padding: 40 }}>
+                        <Spinner />
+                      </div>
+                    </div>
+                  ) : svgContent ? (
+                    svgPlan(false)
+                  ) : (
+                    drawnPlan
+                  )}
+                  <div className="legend">
+                    <span>
+                      <i />
+                      Available
+                    </span>
+                    <span>
+                      <i className="s" />
+                      Sold
+                    </span>
+                    <span>
+                      <i className="c" />
+                      Selected
+                    </span>
+                  </div>
+                </div>
+                {rowSection && rowSection[1].length > 0 && (
+                  <div className="stack g12">
+                    {rowSection[0] && <div className="h4">{rowSection[0]}</div>}
+                    <div className="prows">
+                      {rowSection[1].map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          className={`prow${s.status !== "available" ? " sold" : ""}${selectedSlot?.id === s.id ? " sel" : ""}`}
+                          onClick={() => pickSlot(s)}
+                        >
+                          <span className="no">{short(s.plotNumber)}</span>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontWeight: 600 }}>
+                              {s.area} • {s.facing}
+                            </div>
+                            <div className="pp">{s.priceFormatted}</div>
+                          </div>
+                          <span className={`pill ${statusPill(s.status)}`}>{statusText(s.status)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="card pad">
+                <form
+                  className="row"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                  }}
+                >
+                  <div className="field" style={{ flex: 1 }}>
+                    <Ms n="search" />
+                    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Enter plot number" aria-label="Enter plot number" />
+                  </div>
+                  <button type="submit" className="btn p" style={{ height: 50 }} aria-label="Search">
+                    <Ms n="search" />
+                  </button>
+                </form>
+                {foundCount === 0 ? (
+                  <div className="empty">
+                    <span className="ibox">
+                      <Ms n="search_off" />
+                    </span>
+                    <div className="h4">{q.trim() ? `No plots matching "${q.trim()}"` : "No plots in this layout"}</div>
+                    {q.trim() && (
+                      <>
+                        <p className="muted small">Check the plot number and try again.</p>
+                        <button type="button" className="btn g s" style={{ marginTop: 8 }} onClick={() => setQ("")}>
+                          Clear search
+                        </button>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <div className="small muted" style={{ marginTop: 10, fontWeight: 700 }}>
+                      {foundCount} plot(s) found
+                    </div>
+                    {filtered.map(([sec, slots]) => (
+                      <div key={sec || "all"}>
+                        <div className="h4" style={{ margin: "18px 0 10px" }}>
+                          {sec || "Plots"}
+                        </div>
+                        <div className="tiles">
+                          {slots.map((s) => (
+                            <button
+                              key={s.id}
+                              type="button"
+                              className={`tile${s.status !== "available" ? " sold" : ""}${selectedSlot?.id === s.id ? " sel" : ""}`}
+                              onClick={() => pickSlot(s)}
+                            >
+                              <b>{short(s.plotNumber)}</b>
+                              <span className={`pill ${s.status === "available" ? "green" : "grey"}`} style={{ marginTop: 6 }}>
+                                {s.status === "available" ? "Open" : s.status === "sold" ? "Sold" : "N/A"}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          <aside className="sticky stack g16">
+            {selectedSlot ? (
+              <div className="card pad">
+                <div className="row" style={{ marginBottom: 6 }}>
+                  <div className="h3">Plot Details</div>
+                  <span className="pill soft" style={{ marginLeft: "auto" }}>
+                    Plot {short(selectedSlot.plotNumber)}
+                  </span>
+                </div>
+                <PlotKv slot={selectedSlot} />
+                <div style={{ marginTop: 16 }}>
+                  <RequestBlock slot={selectedSlot} loading={enquiryLoading} onRequest={() => handleEnquiry(selectedSlot)} />
+                </div>
+              </div>
+            ) : (
+              <div className="card">
+                <div className="empty" style={{ padding: "40px 22px" }}>
+                  <span className="ibox">
+                    <Ms n="touch_app" />
+                  </span>
+                  <div className="h4">Tap a plot to see its details</div>
+                  <p className="muted small">Available plots have a navy outline. Sold plots are grey.</p>
+                </div>
+              </div>
+            )}
+            <HelpCard title="Questions about this layout?" />
+          </aside>
+        </div>
+      </main>
       <Footer />
 
-      <SuccessModal
-        isOpen={showSuccessModal}
-        onClose={() => setShowSuccessModal(false)}
-        title="Your Enquiry has been Sent"
-        message="We will notify you once the Admin responds to your enquiry"
-      />
-    </main>
+      {/* full screen plan */}
+      {isFullscreen && svgContent && (
+        <div
+          className="plan-full"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsFullscreen(false);
+          }}
+        >
+          {svgPlan(true)}
+        </div>
+      )}
+
+      {/* Plot Details sheet (phone) and Sold plot */}
+      <Overlay open={!!sheet} onClose={() => setSheet(null)}>
+        {sheet && (
+          <div className="modal xs">
+            <div className="mh">
+              <span className="ibox">{sheet.status === "available" ? <Ms n="crop_square" f /> : <Ms n="block" />}</span>
+              <div>
+                <div className="h3">Plot Details</div>
+                <div className="muted small">{layout.title}</div>
+              </div>
+              <button type="button" className="x" aria-label="Close" onClick={() => setSheet(null)}>
+                <Ms n="close" />
+              </button>
+            </div>
+            <div className="mb">
+              <PlotKv slot={sheet} />
+            </div>
+            <div className="mf" style={{ flexDirection: "column", alignItems: "stretch" }}>
+              <RequestBlock slot={sheet} loading={enquiryLoading} onRequest={() => handleEnquiry(sheet)} />
+            </div>
+          </div>
+        )}
+      </Overlay>
+
+      {/* Request Submitted Successfully ! */}
+      <Overlay open={showSuccessModal} onClose={() => setShowSuccessModal(false)}>
+        <div className="modal center xs">
+          <div className="mb">
+            <div className="result-ic ok">
+              <Ms n="task_alt" f />
+            </div>
+            <div className="h3">Request Submitted Successfully !</div>
+          </div>
+          <div className="mf full">
+            <button
+              type="button"
+              className="btn p"
+              onClick={() => {
+                setShowSuccessModal(false);
+                router.push("/profile");
+              }}
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      </Overlay>
+
+      <Toast toast={toast || wish.toast} onDone={toast ? clearToast : wish.clearToast} />
+    </>
   );
 }

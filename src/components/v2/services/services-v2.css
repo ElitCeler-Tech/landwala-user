@@ -1,0 +1,45 @@
+/* Real form controls inside the v2 .field boxes. The designs draw fields as
+   static boxes; these rules let an input, select or textarea fill the box
+   without changing its look. */
+.field input,
+.field select,
+.field textarea {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+}
+.field input::placeholder,
+.field textarea::placeholder { color: var(--muted); opacity: 1; }
+.field textarea { resize: none; padding: 0; line-height: 1.5; }
+.field:focus-within { border-color: var(--navy); box-shadow: 0 0 0 4px var(--navy-soft); }
+.field.err:focus-within { border-color: var(--red); box-shadow: 0 0 0 4px var(--red-soft); }
+.field.ro { background: #FAFBFD; }
+button.field { width: 100%; text-align: left; cursor: pointer; font: inherit; color: var(--ink); }
+button.field.ph { color: var(--muted); }
+.seg button { height: 38px; padding: 0 16px; border-radius: 10px; display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+.seg button.on { background: var(--navy); color: #fff; font-weight: 800; }
+.btn[disabled], .btn.dis { opacity: .55; pointer-events: none; }
+.v2-spin { animation: v2spin 0.9s linear infinite; }
+@keyframes v2spin { to { transform: rotate(360deg); } }
+.v2-load { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 96px 16px; color: var(--ink-2); font-weight: 700; }
+.v2-load .ms { font-size: 36px; color: var(--navy); }
+.prop { cursor: pointer; }
+.opt { cursor: pointer; width: 100%; text-align: left; }
+
+/* Land Protection form (page-local styles from land-protection-form.html, scoped) */
+.lpf .fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 16px; }
+.lpf .fgrid .full { grid-column: 1 / -1; }
+.lpf .area-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+.lpf .sv { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.lpf .sv span { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 6px 0 12px; border-radius: 10px; background: var(--box); font-weight: 700; font-size: 13px; }
+.lpf .sv span button { display: grid; place-items: center; }
+.lpf .sv span .ms { font-size: 17px; color: var(--ink-2); }
+.lpf .acts { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.lpf .upload.err { border-color: var(--red); }
+.lpf .upload label { cursor: pointer; }
+@media (max-width: 640px) { .lpf .fgrid { grid-template-columns: 1fr; } .lpf .area-row { grid-template-columns: 1fr; } .lpf .acts > * { flex: 1; } }

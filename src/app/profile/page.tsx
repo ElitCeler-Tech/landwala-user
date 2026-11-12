@@ -463,7 +463,7 @@ export default function ProfilePage() {
     <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
       <Header />
 
-      <main className="flex-grow container mx-auto px-4 pt-32 pb-8 max-w-7xl">
+      <main className="flex-grow container mx-auto px-4 pt-8 pb-8 max-w-7xl">
         <div className="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden flex flex-col md:flex-row min-h-[600px]">
           {/* Sidebar */}
           <div className="w-full md:w-64 border-r border-gray-100 flex flex-col">

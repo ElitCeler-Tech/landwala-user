@@ -4,7 +4,7 @@ import { Search, MapPin, SlidersHorizontal, ChevronDown } from "lucide-react";
 
 export default function LatestListingsHero() {
   return (
-    <section className="relative w-full pt-28 pb-12 md:pt-0 md:pb-0 md:h-[600px] flex items-center justify-center overflow-hidden">
+    <section className="relative w-full pt-6 pb-12 md:pt-0 md:pb-0 md:h-[600px] flex items-center justify-center overflow-hidden">
       {/* Background Image with Overlay */}
       <div className="absolute inset-0 z-0">
         <img

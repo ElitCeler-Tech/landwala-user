@@ -3,10 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
-import Header from "@/components/Header";
+import ServiceShell, { HelpCard, Loading, Ms } from "@/components/v2/services/ServiceShell";
 import { useAuthStore } from "@/store/authStore";
-import Footer from "@/components/Footer";
 import {
   contentApi,
   landProtectionApi,
@@ -86,53 +84,53 @@ export default function LandProtectionVideosPage() {
     else setCurrent((c) => c + 1);
   };
 
+  const sortedFaqs = [...faqs].sort((a, b) => a.displayOrder - b.displayOrder);
+
   return (
-    <main className="min-h-screen bg-white font-sans text-gray-900">
-      <Header />
-
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-28 sm:pt-32 pb-16">
-        <div className="flex items-center justify-between gap-4 mb-8">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link
-              href="/land-protection"
-              aria-label="Back to Land Protection"
-              className="p-2 -ml-2 hover:bg-gray-100 rounded-full transition-colors"
-            >
-              <ChevronLeft className="w-7 h-7 text-black" />
-            </Link>
-            <h1 className="text-2xl sm:text-3xl font-semibold text-black truncate">
-              How Land Protection works
-            </h1>
+    <ServiceShell>
+      <div className="ph-band">
+        <div className="wrap">
+          <div className="crumb">
+            <Link href="/">Home</Link>
+            <Ms n="chevron_right" />
+            <Link href="/land-protection">Land Protection</Link>
+            <Ms n="chevron_right" />
+            Videos
           </div>
-          <button
-            type="button"
-            onClick={goToForm}
-            className="shrink-0 text-sm font-semibold text-[#1d2567] hover:text-orange-500"
-          >
-            Skip
-          </button>
-        </div>
-
-        {loading ? (
-          <div className="flex justify-center py-24">
-            <Loader2 className="w-10 h-10 text-[#111a61] animate-spin" />
-          </div>
-        ) : videos.length === 0 ? (
-          <div className="rounded-2xl bg-gray-50 py-16 px-6 text-center">
-            <p className="text-gray-500 mb-6">
-              No walkthrough videos are available right now.
-            </p>
-            <button
-              type="button"
-              onClick={goToForm}
-              className="rounded-xl bg-[#1d2567] px-8 py-3.5 font-semibold text-white"
-            >
-              Continue to quote
+          <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap" }}>
+            <div>
+              <h1 className="h1">See how Land Protection works</h1>
+              <p className="muted" style={{ marginTop: 4 }}>
+                Short videos from our team, then the FAQs, before you register.
+              </p>
+            </div>
+            <button type="button" className="btn g" onClick={goToForm}>
+              Skip
+              <Ms n="skip_next" />
             </button>
           </div>
+        </div>
+      </div>
+
+      <main className="wrap" style={{ paddingTop: 28 }}>
+        {loading ? (
+          <Loading text="Loading videos..." />
+        ) : videos.length === 0 ? (
+          <div className="card">
+            <div className="empty">
+              <span className="ibox">
+                <Ms n="play_circle" />
+              </span>
+              <div className="h3">No walkthrough videos are available right now.</div>
+              <button type="button" className="btn p l" style={{ marginTop: 12 }} onClick={goToForm}>
+                Continue to quote
+                <Ms n="arrow_forward" />
+              </button>
+            </div>
+          </div>
         ) : (
-          <>
-            <div className="relative overflow-hidden rounded-2xl bg-black aspect-video">
+          <div className="player">
+            <div className="vbox">
               <video
                 ref={videoRef}
                 key={videos[current].id}
@@ -142,105 +140,94 @@ export default function LandProtectionVideosPage() {
                 autoPlay
                 muted
                 onEnded={next}
-                className="w-full h-full object-contain"
+                style={{ width: "100%", height: "100%", objectFit: "contain", background: "#0F1B2D" }}
               />
-
-              {videos.length > 1 && (
-                <button
-                  type="button"
-                  aria-label="Next video"
-                  onClick={next}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/20 p-2 text-white backdrop-blur-sm hover:bg-white/30"
-                >
-                  <ChevronRight className="w-6 h-6" />
-                </button>
-              )}
             </div>
-
-            <p className="mt-4 text-center text-base sm:text-lg font-medium text-gray-900">
-              {videos[current].title}
-            </p>
-
-            {videos.length > 1 && (
-              <div
-                className="mt-5 flex items-center justify-center gap-2"
-                role="tablist"
-                aria-label="Video progress"
-              >
-                {videos.map((video, index) => (
-                  <button
-                    key={video.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={index === current}
-                    aria-label={`Video ${index + 1}`}
-                    onClick={() => setCurrent(index)}
-                    className={`h-2 rounded-full transition-all ${
-                      index === current
-                        ? "w-6 bg-[#1d2567]"
-                        : "w-2 bg-gray-300 hover:bg-gray-400"
-                    }`}
-                  />
-                ))}
+            <div className="stack g16">
+              <div>
+                <div className="lbl">
+                  Video {current + 1} of {videos.length}
+                </div>
+                <div className="h2" style={{ marginTop: 4 }}>
+                  {videos[current].title}
+                </div>
               </div>
-            )}
-
-            <div className="mt-10 flex flex-col sm:flex-row sm:justify-center gap-3">
-              <button
-                type="button"
-                onClick={next}
-                className="rounded-xl bg-[#1d2567] px-8 py-3.5 font-semibold text-white hover:bg-[#111a61] transition-colors"
-              >
-                {isLast ? "Continue to quote" : "Next"}
-              </button>
-              {!isLast && (
-                <button
-                  type="button"
-                  onClick={goToForm}
-                  className="rounded-xl border border-gray-200 px-8 py-3.5 font-semibold text-[#1d2567] hover:border-[#1d2567] transition-colors"
-                >
-                  Skip to quote
-                </button>
-              )}
-            </div>
-          </>
-        )}
-
-        {faqs.length > 0 && (
-          <div className="mt-16">
-            <h2 className="text-xl font-semibold text-[#1d2567] mb-5">
-              FAQs: Land Protection
-            </h2>
-            <div className="space-y-3">
-              {[...faqs]
-                .sort((a, b) => a.displayOrder - b.displayOrder)
-                .map((faq) => (
-                  <div
-                    key={faq.id}
-                    className="rounded-2xl border border-gray-100 overflow-hidden"
-                  >
+              {videos.length > 1 && (
+                <div className="vlist" role="tablist" aria-label="Videos">
+                  {videos.map((video, index) => (
                     <button
+                      key={video.id}
                       type="button"
-                      onClick={() =>
-                        setOpenFaqId(openFaqId === faq.id ? null : faq.id)
-                      }
-                      className="w-full px-5 py-4 text-left font-semibold text-gray-900"
+                      role="tab"
+                      aria-selected={index === current}
+                      className={`vitem${index === current ? " on" : ""}`}
+                      style={{ textAlign: "left", width: "100%" }}
+                      onClick={() => setCurrent(index)}
                     >
-                      {faq.question}
+                      <span className="th">
+                        <Ms n={index === current ? "pause" : "play_arrow"} f />
+                      </span>
+                      <span style={{ minWidth: 0 }}>
+                        <b style={{ display: "block" }}>{video.title}</b>
+                        <span className="muted small">Video {index + 1}</span>
+                      </span>
                     </button>
-                    {openFaqId === faq.id && (
-                      <p className="px-5 pb-4 text-gray-600 leading-relaxed whitespace-pre-line">
-                        {faq.answer}
-                      </p>
-                    )}
-                  </div>
-                ))}
+                  ))}
+                </div>
+              )}
+              <div className="row" style={{ flexWrap: "wrap" }}>
+                <button type="button" className="btn p l" onClick={next}>
+                  {isLast ? "Continue to quote" : "Next"}
+                  <Ms n="arrow_forward" />
+                </button>
+                {!isLast && (
+                  <button type="button" className="btn g l" onClick={goToForm}>
+                    Skip to quote
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}
-      </div>
 
-      <Footer />
-    </main>
+        <section className="sec">
+          <div className="split">
+            {sortedFaqs.length > 0 ? (
+              <div className="card pad">
+                <div className="sec-h" style={{ marginBottom: 6 }}>
+                  <h2 className="h3">FAQs - Land Protection</h2>
+                  <Link className="more" href="/faqs">
+                    All FAQs
+                    <Ms n="chevron_right" />
+                  </Link>
+                </div>
+                {sortedFaqs.map((faq) => (
+                  <div className="faq" key={faq.id}>
+                    <button
+                      type="button"
+                      className="q"
+                      style={{ width: "100%", textAlign: "left" }}
+                      aria-expanded={openFaqId === faq.id}
+                      onClick={() => setOpenFaqId(openFaqId === faq.id ? null : faq.id)}
+                    >
+                      {faq.question}
+                      <Ms n={openFaqId === faq.id ? "remove" : "add"} />
+                    </button>
+                    {openFaqId === faq.id && (
+                      <div className="a" style={{ whiteSpace: "pre-line" }}>
+                        {faq.answer}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div />
+            )}
+            <HelpCard title="Need help with Land Protection?" className="card pad help" />
+          </div>
+        </section>
+      </main>
+    </ServiceShell>
   );
 }

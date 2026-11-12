@@ -1,339 +1,538 @@
 "use client";
 
-import { ChevronDown, CloudUpload, Loader2, X } from "lucide-react";
-import { useState } from "react";
-import { loanApi, LoanApplicationData } from "@/lib/api";
-import { useRequireAuth } from "@/hooks/useRequireAuth";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import SuccessModal from "@/components/SuccessModal";
+import { useCallback, useEffect, useState } from "react";
+import type { MouseEvent } from "react";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { useAuthStore } from "@/store/authStore";
+import {
+  Consent,
+  DocRow,
+  ErrorListModal,
+  HelpCard,
+  LeaveModal,
+  Ms,
+  Opts,
+  PhBand,
+  PickerModal,
+  SelectField,
+  Spinner,
+  Stepper,
+  TextField,
+  Toast,
+  apiErrorMessage,
+  digitsOnly,
+  inr,
+  useBeforeUnload,
+} from "@/components/v2/services2/svcUi";
+import type { ToastState } from "@/components/v2/services2/svcUi";
+import { submitLoanApplication } from "@/components/v2/services2/svcApi";
+
+/* Check Loan Eligibility, three steps (loaneligibilityscreen.dart): Personal, Employment,
+   Loan Details, then the submitted summary. Popups: Select property type, Please fill all
+   mandatory fields (Next), Please fix the following issues (Submit), Leave page?. */
+
+const STEPS = ["Personal", "Employment", "Loan Details"];
+const EMPLOYMENT = ["Salaried", "Self-Employed", "Business Owner"];
+const PROPERTY_TYPES = ["Plot", "Apartment", "Villa", "Independent House"];
+
+type Form = {
+  fullName: string;
+  mobileNumber: string;
+  age: string;
+  email: string;
+  city: string;
+  employmentType: string;
+  companyName: string;
+  totalWorkExperience: string;
+  monthlyIncome: string;
+  pan: string;
+  aadhaar: string;
+  hasExistingLoans: boolean;
+  monthlyEMI: string;
+  propertyType: string;
+  propertyLocation: string;
+  propertyValue: string;
+  loanAmountRequired: string;
+  downPayment: string;
+};
+
+type DocKey = "pan" | "aadhaar" | "income";
+
+export function LoanSide({ info = true }: { info?: boolean }) {
+  return (
+    <>
+      <div className="card pad side-c">
+        <div className="lbl" style={{ marginBottom: 8 }}>
+          Keep these handy
+        </div>
+        <div className="li ">
+          <Ms n="badge" f />
+          <span>PAN Card</span>
+        </div>
+        <div className="li ">
+          <Ms n="badge" f />
+          <span>Aadhaar Card</span>
+        </div>
+        <div className="li ">
+          <Ms n="receipt_long" f />
+          <span>Income Proof</span>
+        </div>
+      </div>
+      {info && (
+        <div className="card pad-s row small muted" style={{ alignItems: "flex-start" }}>
+          <Ms n="info" />
+          <span>Your details go to LandWalaa and its banking partners for loan assistance.</span>
+        </div>
+      )}
+      <HelpCard title="Need help?" />
+    </>
+  );
+}
+
+const isEmail = (v: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim());
+const money = (v: string) => inr(v);
 
 export default function LoanEligibilityForm() {
   const router = useRouter();
   const { requireAuth } = useRequireAuth();
+  const user = useAuthStore((s) => s.user);
+
+  const [step, setStep] = useState(0);
+  const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [showSuccess, setShowSuccess] = useState(false);
-
-  const [formData, setFormData] = useState<{
-    fullName: string;
-    monthlyIncome: string;
-    employmentType: string;
-    loanPurpose: string;
-    desiredAmount: string;
-    pincode: string; // Not in API type but in UI
-  }>({
+  const [touched, setTouched] = useState(false);
+  const [form, setForm] = useState<Form>({
     fullName: "",
-    monthlyIncome: "",
+    mobileNumber: "",
+    age: "",
+    email: "",
+    city: "",
     employmentType: "",
-    loanPurpose: "",
-    desiredAmount: "",
-    pincode: "",
+    companyName: "",
+    totalWorkExperience: "",
+    monthlyIncome: "",
+    pan: "",
+    aadhaar: "",
+    hasExistingLoans: false,
+    monthlyEMI: "",
+    propertyType: "",
+    propertyLocation: "",
+    propertyValue: "",
+    loanAmountRequired: "",
+    downPayment: "",
   });
+  const [docs, setDocs] = useState<Record<DocKey, File | null>>({ pan: null, aadhaar: null, income: null });
+  const [consent, setConsent] = useState(false);
+  const [tried, setTried] = useState<[boolean, boolean, boolean]>([false, false, false]);
 
-  const [tenure, setTenure] = useState(25);
-  const [files, setFiles] = useState<File[]>([]);
+  const [errModal, setErrModal] = useState<{ title: string; errors: string[] } | null>(null);
+  const [picker, setPicker] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState>(null);
+  const clearToast = useCallback(() => setToast(null), []);
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
-  ) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+  useEffect(() => {
+    if (!user) return;
+    setForm((f) => ({
+      ...f,
+      fullName: f.fullName || user.fullName || user.name || "",
+      mobileNumber: f.mobileNumber || digitsOnly(user.phoneNumber || "").slice(-10),
+      email: f.email || user.email || "",
+      city: f.city || user.location || "",
+    }));
+  }, [user]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [step, done]);
+
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => {
+    setTouched(true);
+    setForm((f) => ({ ...f, [k]: v }));
   };
+  const dirty = !done && touched;
+  useBeforeUnload(dirty);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      setFiles((prev) => [...prev, ...Array.from(e.target.files!)]);
+  /* ---------- validation, same rules and copy as the app ---------- */
+  const step1 = () => {
+    const inline: Record<string, string> = {};
+    const list: string[] = [];
+    if (!form.fullName.trim()) {
+      inline.fullName = "Full name is required";
+      list.push("Full name is required");
     }
+    if (!form.mobileNumber.trim()) {
+      inline.mobileNumber = "Mobile number is required";
+      list.push("Mobile number is required");
+    } else if (digitsOnly(form.mobileNumber).length < 10) {
+      inline.mobileNumber = "Enter valid 10-digit number";
+      list.push("Enter valid 10-digit mobile number");
+    }
+    if (!form.age.trim()) {
+      inline.age = "Age is required";
+      list.push("Age is required");
+    }
+    if (!form.email.trim()) {
+      inline.email = "Email is required";
+      list.push("Email address is required");
+    } else if (!isEmail(form.email)) {
+      inline.email = "Enter a valid email";
+      list.push("Enter a valid email");
+    }
+    if (!form.city.trim()) {
+      inline.city = "City is required";
+      list.push("City/Location is required");
+    }
+    return { inline, list };
+  };
+  const step2 = () => {
+    const inline: Record<string, string> = {};
+    const list: string[] = [];
+    if (!form.employmentType) {
+      inline.employmentType = "Employment type is required";
+      list.push("Employment type is required");
+    }
+    if (!digitsOnly(form.monthlyIncome)) {
+      inline.monthlyIncome = "Monthly income is required";
+      list.push("Monthly income is required");
+    }
+    if (!form.pan.trim()) {
+      inline.pan = "PAN number is required";
+      list.push("PAN number is required");
+    }
+    if (!form.aadhaar.trim()) {
+      inline.aadhaar = "Aadhaar number is required";
+      list.push("Aadhaar number is required");
+    } else if (form.aadhaar.length !== 12) {
+      inline.aadhaar = "Enter valid 12-digit Aadhaar";
+      list.push("Enter valid 12-digit Aadhaar");
+    }
+    return { inline, list };
+  };
+  const step3 = () => {
+    const inline: Record<string, string> = {};
+    const list: string[] = [];
+    if (!form.propertyType) {
+      inline.propertyType = "Property type is required";
+      list.push("Property type is required");
+    }
+    if (!form.propertyLocation.trim()) {
+      inline.propertyLocation = "Property location is required";
+      list.push("Property location is required");
+    }
+    if (!digitsOnly(form.loanAmountRequired)) {
+      inline.loanAmountRequired = "Loan amount is required";
+      list.push("Loan amount is required");
+    }
+    if (!docs.pan) list.push("PAN card is required");
+    if (!docs.aadhaar) list.push("Aadhaar card is required");
+    if (!docs.income) list.push("Income proof is required");
+    if (!consent) list.push("Terms acceptance is required");
+    return { inline, list };
   };
 
-  const removeFile = (index: number) => {
-    setFiles((prev) => prev.filter((_, i) => i !== index));
+  const e1 = tried[0] ? step1().inline : {};
+  const e2 = tried[1] ? step2().inline : {};
+  const e3 = tried[2] ? step3().inline : {};
+
+  const markTried = (i: number) =>
+    setTried((t) => {
+      const n = [...t] as [boolean, boolean, boolean];
+      n[i] = true;
+      return n;
+    });
+
+  const next = () => {
+    const r = step === 0 ? step1() : step2();
+    markTried(step);
+    if (r.list.length) return setErrModal({ title: "Please fill all mandatory fields:", errors: r.list });
+    setStep(step + 1);
   };
 
-  const handleSubmit = async () => {
+  const submit = async () => {
+    markTried(2);
+    const r = step3();
+    if (r.list.length) return setErrModal({ title: "Please fix the following issues:", errors: r.list });
     if (!requireAuth()) return;
-
-    if (
-      !formData.fullName ||
-      !formData.monthlyIncome ||
-      !formData.employmentType ||
-      !formData.loanPurpose ||
-      !formData.desiredAmount
-    ) {
-      setError("Please fill in all required fields");
-      return;
-    }
+    if (!docs.pan || !docs.aadhaar || !docs.income) return;
 
     try {
       setLoading(true);
-      setError("");
-
-      const applicationData: LoanApplicationData = {
-        fullName: formData.fullName,
-        monthlyIncome: formData.monthlyIncome,
-        employmentType: formData.employmentType,
-        loanPurpose: formData.loanPurpose,
-        desiredAmount: formData.desiredAmount,
-        loanTenureYears: tenure.toString(),
-        documents: files,
-      };
-
-      await loanApi.apply(applicationData);
-
-      setShowSuccess(true);
+      await submitLoanApplication({
+        fullName: form.fullName,
+        mobileNumber: form.mobileNumber,
+        age: form.age,
+        email: form.email,
+        city: form.city,
+        employmentType: form.employmentType,
+        companyName: form.companyName,
+        totalWorkExperience: form.totalWorkExperience,
+        monthlyIncome: form.monthlyIncome,
+        propertyType: form.propertyType,
+        propertyLocation: form.propertyLocation,
+        propertyValue: form.propertyValue,
+        loanAmountRequired: form.loanAmountRequired,
+        downPayment: form.downPayment,
+        hasExistingLoans: form.hasExistingLoans,
+        monthlyEMI: form.monthlyEMI,
+        panFile: docs.pan,
+        aadhaarFile: docs.aadhaar,
+        incomeProofFile: docs.income,
+      });
+      setDone(true);
     } catch (err) {
       console.error(err);
-      setError("Failed to submit application. Please try again.");
+      setToast({ msg: apiErrorMessage(err, "Failed to submit application. Please try again."), icon: "error", bad: true });
     } finally {
       setLoading(false);
     }
   };
 
-  const handleModalClose = () => {
-    setShowSuccess(false);
-    router.push("/loan-eligibility");
+  const onNav = (href: string, e: MouseEvent<HTMLAnchorElement>) => {
+    if (dirty) {
+      e.preventDefault();
+      setLeaveTo(href);
+    }
+  };
+  const leave = () => {
+    const to = leaveTo;
+    setLeaveTo(null);
+    setTouched(false);
+    if (to) router.push(to);
   };
 
-  return (
-    <div className="max-w-xl mx-auto mb-8 md:mb-20">
-      {/* Header - Outside the box */}
-      <div className="text-center mb-6 md:mb-10">
-        <h1 className="text-xl font-semibold text-gray-900 mb-2">
-          Check Loan Eligibility
-        </h1>
-        <p className="text-gray-500">
-          Find out how much property loan you qualify for.
-        </p>
-      </div>
+  const band = (
+    <PhBand
+      crumb={[{ label: "Home", href: "/" }, { label: "Services" }, { label: "Loan Eligibility", href: "/loan-eligibility" }]}
+      onNav={onNav}
+      title="Check Loan Eligibility"
+      sub="Check your loan eligibility in just a few steps."
+      stepper={<Stepper labels={STEPS} current={done ? STEPS.length : step} />}
+    />
+  );
 
-      {/* Box Form */}
-      <section className="bg-white rounded-3xl shadow-2xl p-5 md:p-12 border border-gray-100">
-        {/* Form Content */}
-        <div className="w-full">
-          <div className="mb-8">
-            <h2 className="text-lg text-center font-semibold text-gray-800 mb-1">
-              Get Custom Quote
-            </h2>
-            <p className="text-gray-500 text-center text-sm mb-8">
-              Enter your details here to register
+  if (done) {
+    const docCount = [docs.pan, docs.aadhaar, docs.income].filter(Boolean).length;
+    return (
+      <>
+        {band}
+        <main className="wrap">
+          <div className="card result">
+            <div className="result-ic ok">
+              <Ms n="task_alt" f />
+            </div>
+            <div className="h2">Loan Eligibility details submitted!</div>
+            <p className="lead" style={{ marginTop: 8 }}>
+              Thank you! Your loan eligibility details have been successfully submitted.
             </p>
-
-            {error && (
-              <div className="mb-6 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm text-center">
-                {error}
+            <div className="card pad" style={{ textAlign: "left", marginTop: 24, boxShadow: "none" }}>
+              <div className="lbl" style={{ marginBottom: 4 }}>
+                Your application
               </div>
-            )}
-
-            <div className="space-y-5">
-              {/* Full name */}
-              <input
-                type="text"
-                name="fullName"
-                value={formData.fullName}
-                onChange={handleChange}
-                placeholder="Full name"
-                className="w-full border border-gray-200 rounded-xl px-5 py-4 text-gray-700 outline-none focus:border-[#2D336B] transition-colors bg-white font-normal"
-              />
-
-              {/* Monthly Income */}
-              <input
-                type="text"
-                name="monthlyIncome"
-                value={formData.monthlyIncome}
-                onChange={handleChange}
-                placeholder="Monthly Income (₹ input)"
-                className="w-full border border-gray-200 rounded-xl px-5 py-4 text-gray-700 outline-none focus:border-[#2D336B] transition-colors bg-white font-normal"
-              />
-
-              {/* Employment Type */}
-              <div className="relative">
-                <select
-                  name="employmentType"
-                  value={formData.employmentType}
-                  onChange={handleChange}
-                  className="w-full border border-gray-200 rounded-xl px-5 py-4 text-gray-700 outline-none focus:border-[#2D336B] transition-colors bg-white appearance-none cursor-pointer"
-                >
-                  <option value="" disabled>
-                    Employment Type
-                  </option>
-                  <option value="Salaried">Salaried</option>
-                  <option value="Self Employed">Self Employed</option>
-                </select>
-                <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
+              <div className="kv">
+                <span>Employment Type</span>
+                <b>{form.employmentType}</b>
               </div>
-
-              {/* Loan Purpose */}
-              <div className="relative">
-                <select
-                  name="loanPurpose"
-                  value={formData.loanPurpose}
-                  onChange={handleChange}
-                  className="w-full border border-gray-200 rounded-xl px-5 py-4 text-gray-700 outline-none focus:border-[#2D336B] transition-colors bg-white appearance-none cursor-pointer"
-                >
-                  <option value="" disabled>
-                    Loan Purpose
-                  </option>
-                  {/* Values must match the backend LoanPurpose enum:
-                      HOME, PERSONAL, BUSINESS, EDUCATION, VEHICLE, OTHER. */}
-                  <option value="HOME">Home Loan</option>
-                  <option value="BUSINESS">Business / Commercial Loan</option>
-                  <option value="PERSONAL">Personal Loan</option>
-                  <option value="OTHER">Other (incl. Land Loan)</option>
-                </select>
-                <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
+              <div className="kv">
+                <span>Monthly Income</span>
+                <b>₹ {money(form.monthlyIncome)}</b>
               </div>
-
-              {/* Desired Amount */}
-              <input
-                type="text"
-                name="desiredAmount"
-                value={formData.desiredAmount}
-                onChange={handleChange}
-                placeholder="Desired Amount"
-                className="w-full border border-gray-200 rounded-xl px-5 py-4 text-gray-700 outline-none focus:border-[#2D336B] transition-colors bg-white font-normal"
-              />
-
-              {/* Pincode */}
-              <input
-                type="text"
-                name="pincode"
-                value={formData.pincode}
-                onChange={handleChange}
-                placeholder="Pincode"
-                className="w-full border border-gray-200 rounded-xl px-5 py-4 text-gray-700 outline-none focus:border-[#2D336B] transition-colors bg-white font-normal"
-              />
+              <div className="kv">
+                <span>Property Type</span>
+                <b>{form.propertyType}</b>
+              </div>
+              <div className="kv">
+                <span>Property Location</span>
+                <b>{form.propertyLocation}</b>
+              </div>
+              <div className="kv">
+                <span>Loan Amount Required</span>
+                <b>₹ {money(form.loanAmountRequired)}</b>
+              </div>
+              <div className="kv">
+                <span>Documents</span>
+                <b>{docCount} uploaded</b>
+              </div>
+            </div>
+            <div className="acts">
+              <Link className="btn p l" href="/profile">
+                View my requests
+              </Link>
+              <Link className="btn g l" href="/">
+                Back to Home
+              </Link>
             </div>
           </div>
+        </main>
+      </>
+    );
+  }
 
-          {/* Upload Documents */}
-          <div className="mb-8">
-            <label className="block text-gray-700 font-medium mb-2">
-              Upload Documents
-            </label>
-            <div className="border-2 border-dashed border-[#2D336B]/30 rounded-xl p-8 flex flex-col items-center justify-center bg-gray-50/50 hover:bg-gray-50 transition-colors cursor-pointer group relative">
-              <input
-                type="file"
-                multiple
-                onChange={handleFileChange}
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-              />
-              <CloudUpload className="w-8 h-8 text-[#2D336B] mb-3 group-hover:scale-110 transition-transform" />
-              <p className="text-gray-900 font-medium mb-1 text-center">
-                PAN, Aadhar, Income Proof
-              </p>
-              <span className="text-[#2D336B] font-bold text-sm">
-                Browse Files
+  const icon = ["person", "work", "home_work"][step];
+  const title = ["Personal Details", "Employment & Income", "Property & Loan Details"][step];
+  const docTried = tried[2];
+  const docRow = (k: DocKey, label: string) => (
+    <DocRow
+      key={k}
+      label={label}
+      required
+      file={docs[k]}
+      error={docTried}
+      onPick={(f) => {
+        setTouched(true);
+        setDocs((p) => ({ ...p, [k]: f }));
+      }}
+      onRemove={() => setDocs((p) => ({ ...p, [k]: null }))}
+    />
+  );
+
+  return (
+    <>
+      {band}
+      <main className="wrap">
+        <div className="split" style={{ marginTop: 28 }}>
+          <div className="card pad fc">
+            <div className="fh">
+              <span className="ibox">
+                <Ms n={icon} />
               </span>
+              <div>
+                <div className="lbl">Step {step + 1} of 3</div>
+                <div className="h3">{title}</div>
+              </div>
             </div>
 
-            {/* File List */}
-            {files.length > 0 && (
-              <div className="mt-4 space-y-2">
-                {files.map((file, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between text-sm bg-gray-50 p-2 rounded-lg"
-                  >
-                    <span className="truncate max-w-[200px] text-gray-700">
-                      {file.name}
-                    </span>
-                    <button
-                      onClick={() => removeFile(index)}
-                      className="text-red-500"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
+            {step === 0 && (
+              <div className="fgrid">
+                <TextField className="full" label="Full Name" required value={form.fullName} onChange={(v) => set("fullName", v.replace(/[^a-zA-Z\s.]/g, ""))} placeholder="Enter your full name" error={e1.fullName} autoComplete="name" />
+                <TextField label="Mobile Number" required prefix="+91" value={form.mobileNumber} onChange={(v) => set("mobileNumber", digitsOnly(v).slice(0, 10))} placeholder="Enter mobile number" inputMode="numeric" error={e1.mobileNumber} autoComplete="tel-national" />
+                <TextField label="Age" required value={form.age} onChange={(v) => set("age", digitsOnly(v).slice(0, 3))} placeholder="Enter age" inputMode="numeric" error={e1.age} />
+                <TextField label="Email ID" required type="email" value={form.email} onChange={(v) => set("email", v)} placeholder="Enter email ID" error={e1.email} autoComplete="email" />
+                <TextField label="City / Current Location" required icon="location_on" value={form.city} onChange={(v) => set("city", v)} placeholder="Enter city" error={e1.city} />
               </div>
             )}
-          </div>
 
-          {/* Loan Tenure */}
-          <div className="mb-10">
-            <label className="block text-gray-700 font-medium mb-4">
-              Loan Tenure
-            </label>
-            <div className="relative bg-gray-200 rounded-xl px-4 py-8">
-              {/* Range Slider Track & Thumb visual - Simplified using standard input for functionality ideally but styling to match image */}
-              <div className="w-full relative">
-                <style jsx>{`
-                  input[type="range"]::-webkit-slider-thumb {
-                    -webkit-appearance: none;
-                    background: #1d2567;
-                    height: 20px;
-                    width: 20px;
-                    border-radius: 50%;
-                    cursor: pointer;
-                    margin-top: -8px;
-                  }
-                  input[type="range"]::-moz-range-thumb {
-                    background: #1d2567;
-                    height: 20px;
-                    width: 20px;
-                    border-radius: 50%;
-                    cursor: pointer;
-                    border: none;
-                  }
-                  input[type="range"]::-webkit-slider-runnable-track {
-                    background: transparent;
-                  }
-                `}</style>
-                <div className="flex justify-between text-sm font-bold text-black mb-4 w-full px-1">
-                  <span>0 years</span>
-                  <span>50 years</span>
+            {step === 1 && (
+              <>
+                <label className="fl">
+                  Employment Type <i>*</i>
+                </label>
+                <Opts options={EMPLOYMENT} value={form.employmentType || null} onChange={(v) => set("employmentType", v)} />
+                {e2.employmentType && (
+                  <div className="ferr">
+                    <Ms n="error" />
+                    {e2.employmentType}
+                  </div>
+                )}
+                <div className="fgrid" style={{ marginTop: 18 }}>
+                  <TextField label="Company / Business Name" value={form.companyName} onChange={(v) => set("companyName", v)} placeholder="Enter company or business name" />
+                  <TextField label="Total Work Experience (years)" value={form.totalWorkExperience} onChange={(v) => set("totalWorkExperience", digitsOnly(v).slice(0, 2))} placeholder="Enter total work experience" inputMode="numeric" />
+                  <TextField label="Monthly Income (₹)" required value={money(form.monthlyIncome)} onChange={(v) => set("monthlyIncome", digitsOnly(v).slice(0, 10))} placeholder="Enter monthly income" inputMode="numeric" error={e2.monthlyIncome} />
+                  <TextField label="PAN Number" required value={form.pan} onChange={(v) => set("pan", v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10))} placeholder="Enter PAN number" maxLength={10} error={e2.pan} />
+                  <TextField className="full" label="Aadhaar Number" required value={form.aadhaar} onChange={(v) => set("aadhaar", digitsOnly(v).slice(0, 12))} placeholder="Enter 12-digit Aadhaar number" inputMode="numeric" error={e2.aadhaar} />
                 </div>
-                {/* Range Input */}
-                <div className="relative w-full h-1 bg-gray-300 rounded-full">
-                  {/* Track Background logic */}
-                  <div
-                    className="absolute top-0 left-0 h-1 bg-[#1d2567] rounded-full"
-                    style={{ width: `${(tenure / 50) * 100}%` }}
-                  ></div>
-                  <input
-                    type="range"
-                    min="1"
-                    max="50"
-                    value={tenure}
-                    onChange={(e) => setTenure(Number(e.target.value))}
-                    className="absolute top-0 left-0 w-full h-1 opacity-100 cursor-pointer z-10"
-                    style={{
-                      background: "transparent",
-                      WebkitAppearance: "none",
+                <div style={{ marginTop: 22 }}>
+                  <label className="fl">Do you have any existing loans?</label>
+                  <Opts two options={["Yes", "No"]} value={form.hasExistingLoans ? "Yes" : "No"} onChange={(v) => set("hasExistingLoans", v === "Yes")} />
+                </div>
+                {form.hasExistingLoans && (
+                  <div className="reveal fgrid" style={{ marginTop: 14 }}>
+                    <TextField className="full" label="Monthly EMI Amount (₹)" value={money(form.monthlyEMI)} onChange={(v) => set("monthlyEMI", digitsOnly(v).slice(0, 10))} placeholder="Enter monthly EMI amount" inputMode="numeric" />
+                  </div>
+                )}
+              </>
+            )}
+
+            {step === 2 && (
+              <>
+                <div className="fgrid">
+                  <SelectField
+                    label="Property Type"
+                    required
+                    value={form.propertyType}
+                    placeholder="Select property type"
+                    error={e3.propertyType}
+                    onOpen={() => {
+                      setPicker(form.propertyType || null);
+                      setPickerOpen(true);
                     }}
                   />
+                  <TextField label="Property Location" required icon="location_on" value={form.propertyLocation} onChange={(v) => set("propertyLocation", v)} placeholder="Enter property location" error={e3.propertyLocation} />
+                  <TextField label="Property Value (₹)" value={money(form.propertyValue)} onChange={(v) => set("propertyValue", digitsOnly(v).slice(0, 12))} placeholder="Enter property value" inputMode="numeric" />
+                  <TextField label="Loan Amount Required (₹)" required value={money(form.loanAmountRequired)} onChange={(v) => set("loanAmountRequired", digitsOnly(v).slice(0, 12))} placeholder="Enter loan amount" inputMode="numeric" error={e3.loanAmountRequired} />
+                  <TextField className="full" label="Down Payment (₹)" value={money(form.downPayment)} onChange={(v) => set("downPayment", digitsOnly(v).slice(0, 12))} placeholder="Enter down payment" inputMode="numeric" />
                 </div>
-                <div className="text-center mt-4 font-semibold text-[#1d2567] text-lg">
-                  {tenure} Years
+                <div className="sect" style={{ marginTop: 24 }}>
+                  <span className="lbl">Documents</span>
                 </div>
-              </div>
+                {docRow("pan", "PAN Card")}
+                {docRow("aadhaar", "Aadhaar Card")}
+                {docRow("income", "Income Proof")}
+                <Consent
+                  checked={consent}
+                  error={docTried && !consent}
+                  onToggle={() => setConsent((c) => !c)}
+                  text="I agree to be contacted by LandWalaa and its banking partners for loan assistance."
+                />
+              </>
+            )}
+
+            <div className="acts">
+              {step === 0 ? (
+                <span />
+              ) : (
+                <button type="button" className="btn g" onClick={() => setStep(step - 1)} disabled={loading}>
+                  <Ms n="arrow_back" />
+                  Back
+                </button>
+              )}
+              {step < 2 ? (
+                <button type="button" className="btn p" onClick={next}>
+                  Next
+                  <Ms n="arrow_forward" />
+                </button>
+              ) : (
+                <button type="button" className="btn p" onClick={submit} disabled={loading}>
+                  {loading ? (
+                    <>
+                      <Spinner />
+                      Submitting...
+                    </>
+                  ) : (
+                    <>
+                      Submit Application
+                      <Ms n="send" />
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           </div>
-
-          {/* Submit Button */}
-          <button
-            onClick={handleSubmit}
-            disabled={loading}
-            className="w-full bg-[#2D336B] hover:bg-[#1f2455] disabled:bg-gray-400 text-white font-semibold py-3 rounded-xl shadow-lg transition-colors text-lg flex items-center justify-center gap-2"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="w-5 h-5 animate-spin" />
-                Submitting...
-              </>
-            ) : (
-              "Check Eligibility"
-            )}
-          </button>
+          <aside className="sticky stack g16">
+            <LoanSide />
+          </aside>
         </div>
-      </section>
+      </main>
 
-      <SuccessModal
-        isOpen={showSuccess}
-        onClose={handleModalClose}
-        title="Your Request has been Sent"
-        message="We will notify you once the Admin accepts your request"
+      <PickerModal
+        open={pickerOpen}
+        title="Select property type"
+        icon="home_work"
+        options={PROPERTY_TYPES}
+        value={picker}
+        onSelect={setPicker}
+        onCancel={() => setPickerOpen(false)}
+        onDone={() => {
+          if (picker) set("propertyType", picker);
+          setPickerOpen(false);
+        }}
       />
-    </div>
+      <ErrorListModal open={!!errModal} title={errModal?.title || ""} errors={errModal?.errors || []} onClose={() => setErrModal(null)} />
+      <LeaveModal open={!!leaveTo} onStay={() => setLeaveTo(null)} onLeave={leave} />
+      <Toast toast={toast} onDone={clearToast} />
+    </>
   );
 }

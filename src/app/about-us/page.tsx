@@ -56,7 +56,7 @@ export default function AboutUs() {
     <main className="min-h-screen bg-white font-sans text-gray-900">
       <Header />
 
-      <div className="bg-gray-50 pt-28 pb-12 md:pt-32 md:pb-20 px-6 lg:px-8">
+      <div className="bg-gray-50 pt-6 pb-12 md:pt-8 md:pb-20 px-6 lg:px-8">
         <div className="max-w-6xl mx-auto">
           {/* Intro card, matches Terms/Privacy page styling */}
           <div className="bg-white rounded-3xl shadow-xs border border-gray-100 p-6 md:p-14 relative overflow-hidden mb-10 md:mb-16">

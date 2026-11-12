@@ -103,7 +103,7 @@ export default function WhyChooseUsPage() {
     <main className="min-h-screen bg-white font-sans text-gray-900">
       <Header />
 
-      <div className="bg-gray-50 pt-28 pb-12 md:pt-32 md:pb-20 px-6 lg:px-8">
+      <div className="bg-gray-50 pt-6 pb-12 md:pt-8 md:pb-20 px-6 lg:px-8">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-8 md:mb-14">
             <h1 className="text-3xl md:text-5xl font-extrabold text-gray-900 mb-4 tracking-tight">

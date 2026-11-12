@@ -67,7 +67,7 @@ export default function MyReportsPage() {
     <main className="min-h-screen bg-[#f9f9f9] font-sans text-gray-900">
       <Header />
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-28 sm:pt-32 pb-16">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16">
         <div className="flex items-center justify-between gap-4 mb-8">
           <div className="flex items-center gap-3 min-w-0">
             <Link

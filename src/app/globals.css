@@ -1,24 +1,22 @@
 @import "tailwindcss";
 
+/* LandWalaa web v2 design system (copied from the design source/). Every file
+   is wrapped in @layer components: v2 classes style rebuilt pages, while the
+   Tailwind utilities still used by pages not yet rebuilt keep winning. */
+@import "./v2/lw.css";
+@import "./v2/sell.css";
+@import "./v2/svc.css";
+@import "./v2/protect.css";
+@import "./v2/buy.css";
+@import "./v2/chrome.css";
+@import "./v2/home.css";
+
 html {
   scroll-behavior: smooth;
 }
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-poppins);
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
+  --font-sans: var(--font-manrope), Manrope, system-ui, sans-serif;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -26,8 +24,8 @@ body {
 }
 
 .no-scrollbar {
-  -ms-overflow-style: none; 
-  scrollbar-width: none;  
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 button {

@@ -1,0 +1,28 @@
+/* Header and footer behaviour the static design implies but does not draw:
+   the account menu, the phone menu drawer and the space under the dock. */
+@layer components {
+  /* keep hover menus open while the pointer crosses the gap, and open them by keyboard */
+  .dd-m::before { content: ''; position: absolute; left: 0; right: 0; top: -12px; height: 12px; }
+  .dd:focus-within .dd-m { display: block; }
+  .nav .dd > span { user-select: none; }
+  .hd .me { cursor: pointer; background: #fff; }
+  .hd .me .ms { color: var(--ink-2); font-size: 18px; }
+  .hd .acct .dd-m { left: auto; right: 0; width: 260px; }
+  .hd .acct .dd-m .who { padding: 10px 10px 12px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+  .hd .acct .dd-m .who b { font-size: 14.5px; }
+  .hd .acct .dd-m button { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 12px; width: 100%; text-align: left; }
+  .hd .acct .dd-m a:hover, .hd .acct .dd-m button:hover, .nav .dd-m a:hover { background: var(--box); }
+  .hd .acct .dd-m .out b { color: var(--red); }
+  .hd .acct .dd-m .out .ibox { background: var(--red-soft); color: var(--red); }
+
+  /* phone menu drawer */
+  .ov.has-drawer { z-index: 100; }
+  .drawer .mlabel { margin: 18px 0 8px; }
+  .drawer .menu > a.on { color: var(--navy); background: var(--navy-soft); }
+  .drawer .menu > a .ibox { width: 36px; height: 36px; border-radius: 11px; }
+  .drawer .menu > a .ibox .ms { font-size: 19px; }
+
+  /* the floating phone dock covers the page end, so leave room under the footer */
+  .dock-space { display: none; }
+  @media (max-width: 1080px) { .dock-space { display: block; height: 100px; } }
+}

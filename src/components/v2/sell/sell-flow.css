@@ -1,0 +1,40 @@
+/* Interaction glue for the Sell, Post for Free and My Submissions flows.
+   The look comes from the v2 lw.css + sell.css; this only makes the static
+   design parts behave as real form controls. */
+
+.field input,
+.field select,
+.field textarea {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+}
+.field input::placeholder,
+.field textarea::placeholder { color: var(--muted); opacity: 1; }
+.field.area textarea { resize: none; line-height: 1.5; }
+.field select { appearance: none; -webkit-appearance: none; cursor: pointer; }
+.field select.ph { color: var(--muted); }
+.field:focus-within { border-color: var(--navy); box-shadow: 0 0 0 4px var(--navy-soft); }
+.field.err:focus-within { border-color: var(--red); box-shadow: 0 0 0 4px var(--red-soft); }
+.field.auto { background: #FAFBFD; }
+.field.pick { cursor: pointer; overflow: hidden; }
+.field.pick .pills { display: flex; gap: 6px; min-width: 0; overflow: hidden; }
+
+.tcard, .chip, .opt, .unit span, .thumbs .add, .upload, .sugg div,
+.thumbs .rm, .file .x, .modal .x, .sub .ac span, .seg span, .stepper .st { cursor: pointer; }
+.tcard, .opt { text-align: left; width: 100%; }
+@media (min-width: 861px) { .stepper .st { text-align: left; } }
+.sugg div:hover { background: #FAFBFD; }
+.loc-wrap { position: relative; }
+.sub .ac span:hover { background: var(--line); }
+.upload:hover, .thumbs .add:hover { border-color: var(--navy); }
+.sl-file-input { display: none; }
+.btn:disabled { opacity: .65; cursor: default; }
+.sl-spin { animation: sl-spin 0.9s linear infinite; }
+@keyframes sl-spin { to { transform: rotate(360deg); } }
+.sub .sk { background: var(--box); border-radius: 8px; height: 14px; }

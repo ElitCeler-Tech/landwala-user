@@ -255,7 +255,7 @@ export default function BuyPropertyPage() {
     <main className="min-h-screen bg-gray-50 font-sans text-gray-900">
       <Header />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-28 sm:pt-32 pb-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-6">
         <div className="flex items-center gap-3 mb-6">
           <Link
             href="/"

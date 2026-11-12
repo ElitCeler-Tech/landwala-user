@@ -1,0 +1,78 @@
+/* Home page styles, from the <style> block of source/home.html (and the
+   matching banner kit rules). Scoped to .lw-home so the short class names
+   (.hi, .cats, .qa, .wa) do not leak into other pages. */
+@layer components {
+  .lw-home .hi { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 30px 0 18px; flex-wrap: wrap; }
+  .lw-home .hi .loc { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px 0 10px; border-radius: 20px; background: #fff; border: 1px solid var(--line); font-weight: 700; font-size: 13.5px; }
+  .lw-home .hi .loc .ms { color: var(--orange); }
+  .lw-home .sbar { background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); display: grid; grid-template-columns: 1.6fr 1fr 1fr auto; align-items: center; padding: 8px; gap: 4px; }
+  .lw-home .sbar .s { display: flex; align-items: center; gap: 12px; padding: 0 16px; height: 56px; border-radius: 14px; min-width: 0; position: relative; }
+  .lw-home .sbar .s + .s { border-left: 1px solid var(--line); border-radius: 0; }
+  .lw-home .sbar .s .ms { color: var(--ink-2); font-size: 22px; }
+  .lw-home .sbar .s small { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); line-height: 1.2; }
+  .lw-home .sbar .s b { display: block; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lw-home .sbar .s .ph { color: var(--muted); font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lw-home .sbar .btn { height: 56px; border-radius: 14px; padding: 0 28px; }
+
+  .lw-home .hero-wrap { margin-top: 18px; }
+  .lw-home .bn-hero .meta { flex: 1; min-width: 0; }
+  .lw-home .bn-hero .meta .t { font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; margin-top: 12px; }
+  .lw-home .bn-hero .meta .p { font-size: 20px; font-weight: 700; margin-top: 6px; opacity: .95; }
+  .lw-home .bn-hero .side { display: flex; flex-direction: column; align-items: flex-end; gap: 16px; }
+  .lw-home .bn-hero .count { font-size: 13px; font-weight: 700; opacity: .85; }
+
+  .lw-home .cats { display: grid; grid-template-columns: 2.15fr 1fr 1fr; gap: 20px; align-items: stretch; }
+  .lw-home .qa { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .lw-home .qa .bn-cat .tx { padding: 22px 22px 0; }
+  .lw-home .qa .bn-cat .h3 { font-size: 17.5px; }
+
+  .lw-home .wa { display: flex; align-items: center; gap: 16px; }
+  .lw-home .wa .ibox { background: #E7F7EE; color: #1FAF5A; }
+  .lw-home .app-band { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; }
+
+  .lw-home .bn-promo .list { display: grid; gap: 12px; margin: 6px 0 10px; }
+  .lw-home .bn-promo .list div { display: flex; gap: 12px; align-items: flex-start; font-weight: 600; }
+  .lw-home .bn-promo .list .ms { color: var(--orange); }
+
+  @media (max-width: 1080px) {
+    .lw-home .sbar { grid-template-columns: 1fr 1fr; }
+    .lw-home .sbar .s:first-child { grid-column: 1 / -1; }
+    .lw-home .sbar .s + .s { border-left: 0; }
+    .lw-home .sbar .btn { grid-column: 1 / -1; }
+    .lw-home .cats { grid-template-columns: 1fr 1fr; }
+    .lw-home .cats .bn-cat:first-child { grid-column: 1 / -1; }
+    .lw-home .qa { grid-template-columns: 1fr 1fr; gap: 12px; }
+  }
+  @media (max-width: 640px) {
+    .lw-home .hi { padding: 18px 0 12px; }
+    .lw-home .sbar { grid-template-columns: 1fr; padding: 6px; }
+    .lw-home .sbar .s { height: 52px; }
+    .lw-home .sbar .s + .s { border-top: 1px solid var(--line); }
+    .lw-home .bn-hero .meta .t { font-size: 28px; }
+    .lw-home .bn-hero .side { flex-direction: row; align-items: center; justify-content: space-between; }
+    .lw-home .cats { gap: 12px; }
+    .lw-home .bn-cat .tx { padding: 18px 18px 0; }
+    .lw-home .qa .bn-cat .tx { padding: 16px 16px 0; }
+    .lw-home .qa .bn-cat .h3 { font-size: 15px; }
+    .lw-home .qa .bn-cat .tx p { font-size: 12.5px; }
+    .lw-home .bn-cat .go { width: 36px; height: 36px; right: 12px; bottom: 12px; }
+    .lw-home .wa { flex-wrap: wrap; }
+    .lw-home .app-band { grid-template-columns: 1fr; }
+  }
+
+  /* --- live wiring additions (same look, real controls) --- */
+  /* search bar fields are real inputs and selects laid over the design text */
+  .lw-home .sbar input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: var(--ink); font-weight: 600; font-size: 15px; }
+  .lw-home .sbar input::placeholder { color: var(--muted); }
+  .lw-home .sbar select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font: inherit; }
+  .lw-home .sbar .btn:disabled { opacity: .75; cursor: progress; }
+  .lw-home .hi button.loc { cursor: pointer; }
+  .lw-home .sres { margin-top: 16px; }
+  .lw-home .bn-hero { cursor: pointer; }
+  .lw-home .bn-hero.sk { cursor: default; }
+  .lw-home .bn-hero .dots i { cursor: pointer; }
+  .lw-home .bn-hero > img { transition: opacity .4s; }
+  .lw-home .pc.sk .ph { animation: lwpulse 1.4s ease-in-out infinite; }
+  .lw-home .pc.sk .bar { height: 14px; border-radius: 7px; background: var(--box); animation: lwpulse 1.4s ease-in-out infinite; }
+  @keyframes lwpulse { 50% { opacity: .55; } }
+}

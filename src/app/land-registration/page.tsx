@@ -1,161 +1,72 @@
 "use client";
 
-import Header from "@/components/Header";
-import Contact from "@/components/Contact";
-import Footer from "@/components/Footer";
 import Link from "next/link";
-import { ArrowLeft, FileCheck, Building2, CheckCircle } from "lucide-react";
+import ServiceShell, { HelpCard, Ms } from "@/components/v2/services/ServiceShell";
+import { REGISTRATION_STEPS } from "@/components/v2/services/registrationSteps";
+
 
 export default function LandRegistrationPage() {
   return (
-    <main className="min-h-screen bg-white font-sans text-gray-900">
-      <Header />
-
-      <div className="max-w-4xl mx-auto px-4 pt-24 pb-8 md:pt-28 md:pb-8">
-        {/* Navigation */}
-        <div className="flex items-center mb-6 md:mb-8">
-          <Link
-            href="/"
-            className="flex items-center text-black font-semibold text-base md:text-lg hover:text-gray-700 transition-colors"
-          >
-            <ArrowLeft className="w-6 h-6 mr-2" />
-            Layouts
-          </Link>
+    <ServiceShell>
+      <main className="wrap">
+        <div style={{ paddingTop: 26 }}>
+          <div className="crumb">
+            <Link href="/">Home</Link>
+            <Ms n="chevron_right" />
+            <span style={{ color: "var(--ink)" }}>Services</span>
+            <Ms n="chevron_right" />
+            <span style={{ color: "var(--ink)" }}>Land Registration</span>
+          </div>
         </div>
-
-        <div className="flex flex-col items-center text-center">
-          {/* Top Icon Circle */}
-          <div className="w-16 h-16 md:w-24 md:h-24 bg-[#1d2567] rounded-full flex items-center justify-center mb-4 md:mb-6 shadow-lg">
-            <svg
-              width="45"
-              height="45"
-              className="w-8 h-8 md:w-[45px] md:h-[45px]"
-              viewBox="0 0 43 43"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M9.91492 30.4065H9.25391V31.7285H9.91492C10.0902 31.7285 10.2584 31.6589 10.3823 31.5349C10.5063 31.411 10.5759 31.2428 10.5759 31.0675C10.5759 30.8922 10.5063 30.7241 10.3823 30.6001C10.2584 30.4761 10.0902 30.4065 9.91492 30.4065Z"
-                fill="white"
-              />
-              <path
-                d="M5.16939 30.4065L4.77344 32.3895H5.80462L5.40867 30.4065H5.16939Z"
-                fill="white"
-              />
-              <path
-                d="M19.1688 30.4065H18.5078V31.7285H19.1688C19.3441 31.7285 19.5123 31.6589 19.6362 31.5349C19.7602 31.411 19.8298 31.2428 19.8298 31.0675C19.8298 30.8922 19.7602 30.7241 19.6362 30.6001C19.5123 30.4761 19.3441 30.4065 19.1688 30.4065Z"
-                fill="white"
-              />
-              <path
-                d="M11.4114 19.4919C11.5165 20.5516 11.9855 21.5422 12.7386 22.2952C13.4917 23.0481 14.4824 23.5169 15.5421 23.6219C16.4889 23.6838 17.3922 24.042 18.124 24.6458C18.9635 25.3768 20.039 25.7794 21.1522 25.7794C22.2653 25.7794 23.3408 25.3768 24.1803 24.6458C24.9124 24.0419 25.8159 23.6837 26.7629 23.6219C27.8226 23.5168 28.8132 23.0478 29.5662 22.2947C30.3191 21.5416 30.7879 20.551 30.8929 19.4912C30.9548 18.5444 31.313 17.6411 31.9168 16.9093C32.6478 16.0698 33.0504 14.9943 33.0504 13.8812C33.0504 12.7681 32.6478 11.6925 31.9168 10.853C31.3129 10.121 30.9547 9.21744 30.8929 8.27045C30.788 7.21063 30.3191 6.2199 29.566 5.46689C28.8128 4.71388 27.822 4.24513 26.7622 4.14041C25.8154 4.07851 24.9121 3.72029 24.1803 3.1165C23.3408 2.38554 22.2653 1.98291 21.1522 1.98291C20.039 1.98291 18.9635 2.38554 18.124 3.1165C17.392 3.72038 16.4884 4.0786 15.5414 4.14041C14.4816 4.2453 13.4909 4.71421 12.7379 5.46734C11.9849 6.22047 11.5161 7.21127 11.4114 8.27111C11.3495 9.21788 10.9913 10.1212 10.3875 10.853C9.65654 11.6925 9.25391 12.7681 9.25391 13.8812C9.25391 14.9943 9.65654 16.0698 10.3875 16.9093C10.9914 17.6414 11.3496 18.5449 11.4114 19.4919ZM21.1522 4.62692C22.9825 4.62692 24.7717 5.16967 26.2935 6.18654C27.8154 7.20341 29.0015 8.64873 29.702 10.3397C30.4024 12.0307 30.5857 13.8914 30.2286 15.6866C29.8715 17.4817 28.9901 19.1307 27.6959 20.4249C26.4017 21.7191 24.7527 22.6005 22.9576 22.9576C21.1624 23.3147 19.3017 23.1314 17.6107 22.431C15.9197 21.7305 14.4744 20.5444 13.4575 19.0225C12.4407 17.5007 11.8979 15.7115 11.8979 13.8812C11.9005 11.4276 12.8764 9.07526 14.6113 7.34032C16.3463 5.60539 18.6986 4.62955 21.1522 4.62692Z"
-                fill="white"
-              />
-              <path
-                d="M21.1529 21.8129C22.7217 21.8129 24.2554 21.3477 25.5598 20.4761C26.8642 19.6045 27.8809 18.3656 28.4813 16.9162C29.0817 15.4668 29.2388 13.8719 28.9327 12.3332C28.6266 10.7945 27.8712 9.38112 26.7618 8.27178C25.6525 7.16244 24.2391 6.40697 22.7004 6.1009C21.1617 5.79484 19.5668 5.95192 18.1174 6.55229C16.668 7.15266 15.4291 8.16935 14.5575 9.4738C13.6859 10.7782 13.2207 12.3119 13.2207 13.8807C13.223 15.9837 14.0594 18 15.5465 19.4871C17.0336 20.9742 19.0499 21.8106 21.1529 21.8129ZM14.7364 14.7354L16.7195 12.7523C16.8434 12.6284 17.0115 12.5588 17.1868 12.5588C17.3621 12.5588 17.5302 12.6284 17.6541 12.7523L19.1699 14.2681L24.6517 8.78624C24.7756 8.66231 24.9437 8.5927 25.119 8.5927C25.2943 8.5927 25.4624 8.66231 25.5863 8.78624L27.5694 10.7693C27.6933 10.8932 27.7629 11.0613 27.7629 11.2366C27.7629 11.4119 27.6933 11.58 27.5694 11.704L19.6372 19.6362C19.5132 19.7601 19.3451 19.8297 19.1699 19.8297C18.9946 19.8297 18.8265 19.7601 18.7025 19.6362L14.7364 15.6701C14.6125 15.5461 14.5429 15.378 14.5429 15.2027C14.5429 15.0275 14.6125 14.8593 14.7364 14.7354Z"
-                fill="white"
-              />
-              <path
-                d="M26.1676 11.2373L25.1193 10.189L19.6374 15.6708C19.5135 15.7947 19.3454 15.8643 19.1701 15.8643C18.9948 15.8643 18.8267 15.7947 18.7028 15.6708L17.187 14.1551L16.1387 15.2034L19.1701 18.2349L26.1676 11.2373Z"
-                fill="white"
-              />
-              <path
-                d="M14.5419 30.4065H13.8809V31.7285H14.5419C14.7172 31.7285 14.8853 31.6589 15.0093 31.5349C15.1333 31.411 15.2029 31.2428 15.2029 31.0675C15.2029 30.8922 15.1333 30.7241 15.0093 30.6001C14.8853 30.4761 14.7172 30.4065 14.5419 30.4065Z"
-                fill="white"
-              />
-              <path
-                d="M38.3384 24.457H28.6968C28.1249 24.7111 27.5166 24.8733 26.8942 24.9376C26.2203 24.9742 25.5748 25.2205 25.048 25.6422C23.968 26.5829 22.5841 27.101 21.1519 27.101C19.7197 27.101 18.3359 26.5829 17.2559 25.6422C16.7292 25.2207 16.0839 24.9743 15.4103 24.9376C14.7877 24.8733 14.1791 24.7112 13.6071 24.457H3.96547C3.43954 24.457 2.93514 24.666 2.56324 25.0379C2.19135 25.4097 1.98242 25.9141 1.98242 26.4401V38.3384C1.98242 38.8643 2.19135 39.3687 2.56324 39.7406C2.93514 40.1125 3.43954 40.3214 3.96547 40.3214H38.3384C38.8643 40.3214 39.3687 40.1125 39.7406 39.7406C40.1125 39.3687 40.3214 38.8643 40.3214 38.3384V26.4401C40.3214 25.9141 40.1125 25.4097 39.7406 25.0379C39.3687 24.666 38.8643 24.457 38.3384 24.457ZM7.27056 35.6943H5.94852V33.7113H4.62649V35.6943H3.30446V33.0503C3.30441 33.0059 3.30884 32.9616 3.31768 32.918L3.97869 29.613C4.00917 29.4637 4.0903 29.3295 4.20834 29.2331C4.32639 29.1367 4.47411 29.0841 4.62649 29.0842H5.94852C6.10091 29.0841 6.24862 29.1367 6.36667 29.2331C6.48472 29.3295 6.56584 29.4637 6.59632 29.613L7.25734 32.918C7.26617 32.9616 7.2706 33.0059 7.27056 33.0503V35.6943ZM9.91463 33.0503H9.25361V35.6943H7.93158V29.7452C7.93158 29.5699 8.00122 29.4017 8.12518 29.2778C8.24915 29.1538 8.41728 29.0842 8.59259 29.0842H9.91463C10.4406 29.0842 10.945 29.2931 11.3169 29.665C11.6888 30.0369 11.8977 30.5413 11.8977 31.0672C11.8977 31.5931 11.6888 32.0975 11.3169 32.4694C10.945 32.8413 10.4406 33.0503 9.91463 33.0503ZM14.5417 33.0503H13.8807V35.6943H12.5587V29.7452C12.5587 29.5699 12.6283 29.4017 12.7523 29.2778C12.8763 29.1538 13.0444 29.0842 13.2197 29.0842H14.5417C15.0677 29.0842 15.5721 29.2931 15.944 29.665C16.3159 30.0369 16.5248 30.5413 16.5248 31.0672C16.5248 31.5931 16.3159 32.0975 15.944 32.4694C15.5721 32.8413 15.0677 33.0503 14.5417 33.0503ZM21.1519 35.5806V35.6943H19.8299V35.5806C19.826 34.6501 19.4877 33.752 18.8767 33.0503H18.5078V35.6943H17.1858V29.7452C17.1858 29.5699 17.2555 29.4017 17.3794 29.2778C17.5034 29.1538 17.6715 29.0842 17.8468 29.0842H19.1689C19.5931 29.0845 20.0061 29.2208 20.3471 29.4732C20.6881 29.7256 20.9392 30.0807 21.0635 30.4863C21.1878 30.892 21.1787 31.3268 21.0375 31.7269C20.8964 32.127 20.6307 32.4713 20.2794 32.7092C20.8457 33.56 21.1491 34.5586 21.1519 35.5806ZM25.779 33.7113C25.779 34.2372 25.5701 34.7416 25.1982 35.1135C24.8263 35.4854 24.3219 35.6943 23.796 35.6943C23.27 35.6943 22.7657 35.4854 22.3938 35.1135C22.0219 34.7416 21.8129 34.2372 21.8129 33.7113V31.0672C21.8129 30.5413 22.0219 30.0369 22.3938 29.665C22.7657 29.2931 23.27 29.0842 23.796 29.0842C24.3219 29.0842 24.8263 29.2931 25.1982 29.665C25.5701 30.0369 25.779 30.5413 25.779 31.0672V33.7113ZM30.4062 32.3892C30.4062 32.4432 30.3995 32.4969 30.3863 32.5492L29.7253 35.1933C29.6896 35.3363 29.6071 35.4634 29.491 35.5542C29.3748 35.6449 29.2316 35.6943 29.0841 35.6943H27.7621C27.6146 35.6943 27.4714 35.6449 27.3553 35.5542C27.2391 35.4634 27.1566 35.3363 27.1209 35.1933L26.4599 32.5492C26.4467 32.4969 26.44 32.4432 26.4401 32.3892V29.0842H27.7621V32.3079L28.2783 34.3723H28.5679L29.0841 32.3079V29.0842H30.4062V32.3892ZM34.3723 30.4062H32.3892V31.7282H34.3723V33.0503H32.3892V34.3723H34.3723V35.6943H31.7282C31.5529 35.6943 31.3847 35.6247 31.2608 35.5007C31.1368 35.3767 31.0672 35.2086 31.0672 35.0333V29.7452C31.0672 29.5699 31.1368 29.4017 31.2608 29.2778C31.3847 29.1538 31.5529 29.0842 31.7282 29.0842H34.3723V30.4062ZM38.9994 33.7113C38.9994 34.2372 38.7904 34.7416 38.4186 35.1135C38.0467 35.4854 37.5423 35.6943 37.0163 35.6943H35.6943C35.519 35.6943 35.3508 35.6247 35.2269 35.5007C35.1029 35.3767 35.0333 35.2086 35.0333 35.0333V29.7452C35.0333 29.5699 35.1029 29.4017 35.2269 29.2778C35.3508 29.1538 35.519 29.0842 35.6943 29.0842H37.0163C37.5423 29.0842 38.0467 29.2931 38.4186 29.665C38.7904 30.0369 38.9994 30.5413 38.9994 31.0672V33.7113Z"
-                fill="white"
-              />
-              <path
-                d="M37.0165 30.4065H36.3555V34.3726H37.0165C37.1918 34.3726 37.3599 34.303 37.4839 34.179C37.6079 34.055 37.6775 33.8869 37.6775 33.7116V31.0675C37.6775 30.8922 37.6079 30.7241 37.4839 30.6001C37.3599 30.4761 37.1918 30.4065 37.0165 30.4065Z"
-                fill="white"
-              />
-              <path
-                d="M23.7958 30.4065C23.6205 30.4065 23.4523 30.4761 23.3284 30.6001C23.2044 30.7241 23.1348 30.8922 23.1348 31.0675V33.7116C23.1348 33.8869 23.2044 34.055 23.3284 34.179C23.4523 34.303 23.6205 34.3726 23.7958 34.3726C23.9711 34.3726 24.1392 34.303 24.2632 34.179C24.3872 34.055 24.4568 33.8869 24.4568 33.7116V31.0675C24.4568 30.8922 24.3872 30.7241 24.2632 30.6001C24.1392 30.4761 23.9711 30.4065 23.7958 30.4065Z"
-                fill="white"
-              />
-            </svg>
-          </div>
-
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
-            Land Registration
-          </h1>
-          <p className="text-sm md:text-base text-gray-600 mb-6 md:mb-8 font-medium">
-            Fast • Hassle Free • Transparent
-          </p>
-
-          <div className="bg-gray-100 rounded-2xl p-5 md:p-6 mb-4 md:mb-12 max-w-2xl w-full">
-            <p className="text-gray-700 text-[15px] md:text-base text-center leading-relaxed">
-              Land registration is essential to protect your ownership, avoid
-              disputes, and maintain verified government records for your
-              property.
+        <section className="svc-hero lilac" style={{ marginTop: 12 }}>
+          <div className="tx">
+            <span className="pill grey" style={{ alignSelf: "flex-start" }}>
+              <Ms n="approval" />
+              Land Registration
+            </span>
+            <h1 className="d1">Register your land with ease</h1>
+            <p className="lead">
+              Land registration is essential to protect your ownership, avoid disputes, and maintain
+              verified government records for your property.
             </p>
-          </div>
-
-          <div className="bg-gray-100 rounded-2xl md:rounded-3xl p-5 md:p-8 mb-8 md:mb-12 max-w-2xl w-full">
-            <h2 className="text-[#1d2567] font-bold text-lg md:text-xl mb-5 md:mb-8 text-left">
-              How It Works
-            </h2>
-
-            <div className="flex flex-col gap-5 md:gap-8">
-              {/* Step 1 */}
-              <div className="flex items-start text-left gap-3 md:gap-4">
-                <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-[#1d2567] flex items-center justify-center shrink-0">
-                  <FileCheck className="text-white w-5 h-5 md:w-6 md:h-6" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-gray-900 text-base md:text-lg mb-1">
-                    1. Document Check
-                  </h3>
-                  <p className="text-gray-600 text-[15px] md:text-base">
-                    We review and validate all required ownership documents.
-                  </p>
-                </div>
-              </div>
-
-              {/* Step 2 */}
-              <div className="flex items-start text-left gap-3 md:gap-4">
-                <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-[#1d2567] flex items-center justify-center shrink-0">
-                  <Building2 className="text-white w-5 h-5 md:w-6 md:h-6" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-gray-900 text-base md:text-lg mb-1">
-                    2. Government Filing
-                  </h3>
-                  <p className="text-gray-600 text-[15px] md:text-base">
-                    Your registration request is securely submitted and tracked.
-                  </p>
-                </div>
-              </div>
-
-              {/* Step 3 */}
-              <div className="flex items-start text-left gap-3 md:gap-4">
-                <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-[#1d2567] flex items-center justify-center shrink-0">
-                  <CheckCircle className="text-white w-5 h-5 md:w-6 md:h-6" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-gray-900 text-base md:text-lg mb-1">
-                    3. Approval & Confirmation
-                  </h3>
-                  <p className="text-gray-600 text-[15px] md:text-base">
-                    Receive digital proof and status updates until fully
-                    approved.
-                  </p>
-                </div>
-              </div>
+            <div className="feats">
+              {["Fast", "Hassle Free", "Transparent"].map((f) => (
+                <span key={f}>
+                  <Ms n="check_circle" f />
+                  {f}
+                </span>
+              ))}
+            </div>
+            <div className="row" style={{ marginTop: 6 }}>
+              <Link className="btn p l" href="/land-registration-form">
+                Start Registration
+                <Ms n="arrow_forward" />
+              </Link>
             </div>
           </div>
-
-          <Link href="/land-registration-form" className="w-full md:w-auto">
-            <button className="w-full md:w-auto bg-[#2e3675] hover:bg-[#232958] text-white font-semibold py-3.5 md:py-4 px-12 rounded-xl shadow-lg transition-colors text-base md:text-lg">
-              Start Registration
-            </button>
-          </Link>
-        </div>
-      </div>
-
-      <Contact />
-      <Footer />
-    </main>
+          <div className="art">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/v2/art-land.png" alt="" />
+          </div>
+        </section>
+        <section className="sec">
+          <div className="sec-h">
+            <h2 className="h2">How It Works</h2>
+          </div>
+          <div className="how">
+            {REGISTRATION_STEPS.map(([t, d], i) => (
+              <div className="card" key={t}>
+                <span className="n">{i + 1}</span>
+                <div className="h4">{t}</div>
+                <p className="muted">{d}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="sec">
+          <HelpCard title="Need help with registration?" />
+        </section>
+      </main>
+    </ServiceShell>
   );
 }
