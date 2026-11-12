@@ -8,7 +8,8 @@ import SuccessModal from "@/components/SuccessModal";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Contact from "@/components/Contact";
-import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { SUBMIT_LOGIN_NOTE, useRequireAuth } from "@/hooks/useRequireAuth";
+import { useFormDraft } from "@/hooks/useFormDraft";
 
 export default function ReportIssuePage() {
   const router = useRouter();
@@ -26,16 +27,24 @@ export default function ReportIssuePage() {
     "Other",
   ];
 
+  const saveDraft = useFormDraft<{ category: string; description: string }>("report-issue", (d) => {
+    setCategory(d.category || "");
+    setDescription(d.description || "");
+  });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!category || !description) return;
-    if (!requireAuth()) return;
+    if (!category || !description.trim()) return;
+    if (!requireAuth(SUBMIT_LOGIN_NOTE)) {
+      saveDraft({ category, description });
+      return;
+    }
 
     try {
       setLoading(true);
       await issueReportsApi.submit({
         title: category,
-        description: description,
+        description: description.trim(),
       });
       setShowSuccess(true);
     } catch (error) {
@@ -99,6 +108,7 @@ export default function ReportIssuePage() {
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
+                  maxLength={2000}
                   placeholder="Tell us what went wrong... e.g., screen not loading"
                   className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-gray-900 h-40 resize-none focus:outline-none focus:ring-2 focus:ring-[#1d2567]/20 focus:border-[#1d2567] transition-all"
                   required
@@ -109,7 +119,7 @@ export default function ReportIssuePage() {
               <div className="pt-4">
                 <button
                   type="submit"
-                  disabled={loading || !category || !description}
+                  disabled={loading || !category || !description.trim()}
                   className="w-full bg-[#1d2567] text-white py-4 rounded-xl font-semibold text-lg hover:bg-[#2e3675] active:scale-[0.99] transition-all disabled:opacity-70 disabled:pointer-events-none flex items-center justify-center gap-2 shadow-lg shadow-[#1d2567]/20"
                 >
                   {loading ? (

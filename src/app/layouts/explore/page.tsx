@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import { layoutsApi, Layout } from "@/lib/api";
 import { Crumb, Ms, Spinner, Toast } from "@/components/v2/services2/svcUi";
 import { useLayoutWishlist } from "@/components/v2/services2/useLayoutWishlist";
+import { prettyPriceRange } from "@/lib/priceRange";
 
 export default function LayoutsExplorePage() {
   const [layouts, setLayouts] = useState<Layout[]>([]);
@@ -123,7 +124,7 @@ export default function LayoutsExplorePage() {
                           <Ms n="location_on" />
                           {layout.location}
                         </div>
-                        <div className="pr">Land • {layout.priceRange}</div>
+                        <div className="pr">Land • {prettyPriceRange(layout.priceRange)}</div>
                       </div>
                       <span className="go">
                         <Ms n="arrow_forward" />

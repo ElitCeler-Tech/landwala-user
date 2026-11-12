@@ -1,5 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { useAuthStore } from "@/store/authStore";
+import { useAuthGateStore } from "@/store/authGateStore";
 
 // Create axios instance with base URL
 const api = axios.create({
@@ -297,6 +298,23 @@ api.interceptors.response.use(
     // and the AuthGateModal handles prompting the user to sign in.
     if (error.response?.status === 401 && useAuthStore.getState().isAuthenticated) {
       useAuthStore.getState().logout();
+    }
+    // A submit sent with a session that has since expired asks the visitor
+    // to log in again rather than only showing a failure toast. Anonymous
+    // calls are gated before they are sent; login calls (a 401 there is a
+    // wrong password) and the background view counter are left alone.
+    const method = (error.config?.method || "get").toLowerCase();
+    const url = error.config?.url || "";
+    const hadToken = Boolean(error.config?.headers?.Authorization);
+    if (
+      error.response?.status === 401 &&
+      hadToken &&
+      method !== "get" &&
+      !url.startsWith("/auth/") &&
+      !url.endsWith("/view") &&
+      typeof window !== "undefined"
+    ) {
+      useAuthGateStore.getState().open(undefined, "Please log in to submit");
     }
     return Promise.reject(error);
   },

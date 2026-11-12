@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { bannersApi, Banner } from "@/lib/api";
+import { prettyPriceRange } from "@/lib/priceRange";
 
 function hrefFor(banner: Banner): string | null {
   if (banner.type === "PROPERTY") {
@@ -33,8 +34,8 @@ function titleFor(banner: Banner): string {
 }
 
 function priceFor(banner: Banner): string {
-  if (banner.type === "PROPERTY") return banner.property?.priceRange || "";
-  if (banner.type === "LAYOUT") return banner.layout?.priceRange || "";
+  if (banner.type === "PROPERTY") return prettyPriceRange(banner.property?.priceRange);
+  if (banner.type === "LAYOUT") return prettyPriceRange(banner.layout?.priceRange);
   return "";
 }
 

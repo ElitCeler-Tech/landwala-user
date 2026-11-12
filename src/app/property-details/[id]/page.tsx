@@ -21,7 +21,8 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { propertiesApi, Property, enquiriesApi } from "@/lib/api";
-import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { SUBMIT_LOGIN_NOTE, useRequireAuth } from "@/hooks/useRequireAuth";
+import { prettyPriceRange } from "@/lib/priceRange";
 
 export default function PropertyDetailsPage() {
   const params = useParams();
@@ -121,7 +122,7 @@ export default function PropertyDetailsPage() {
 
   const handleEnquiry = async () => {
     if (!propertyId || enquiryLoading) return;
-    if (!requireAuth()) return;
+    if (!requireAuth(SUBMIT_LOGIN_NOTE)) return;
 
     try {
       setEnquiryLoading(true);
@@ -215,7 +216,7 @@ export default function PropertyDetailsPage() {
                 {property.title}
               </h2>
               <div className="text-blue-500 font-medium text-lg mb-2">
-                Land | {property.priceRange}
+                Land | {prettyPriceRange(property.priceRange)}
               </div>
               <div className="text-gray-600 mb-1">{property.subtitle}</div>
               <div className="flex items-center text-gray-500">
@@ -344,7 +345,7 @@ export default function PropertyDetailsPage() {
                   <div>
                     <p className="text-gray-500 text-sm">Price Range</p>
                     <p className="text-[#2e3675] font-medium">
-                      {property.priceRange}
+                      {prettyPriceRange(property.priceRange)}
                     </p>
                   </div>
                 </div>

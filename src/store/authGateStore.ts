@@ -3,7 +3,9 @@ import { create } from "zustand";
 interface AuthGateState {
   isOpen: boolean;
   redirectPath: string;
-  open: (redirectPath?: string) => void;
+  /** Short note shown in the modal, for example "Please log in to submit". */
+  message: string | null;
+  open: (redirectPath?: string, message?: string) => void;
   close: () => void;
 }
 
@@ -12,13 +14,17 @@ interface AuthGateState {
 export const useAuthGateStore = create<AuthGateState>()((set) => ({
   isOpen: false,
   redirectPath: "/",
+  message: null,
 
-  open: (redirectPath) =>
+  open: (redirectPath, message) =>
     set({
       isOpen: true,
+      message: message ?? null,
       redirectPath:
         redirectPath ??
-        (typeof window !== "undefined" ? window.location.pathname : "/"),
+        (typeof window !== "undefined"
+          ? window.location.pathname + window.location.search
+          : "/"),
     }),
 
   close: () => set({ isOpen: false }),

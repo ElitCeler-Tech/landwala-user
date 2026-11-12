@@ -12,7 +12,8 @@ import {
   LandProtectionRequestData,
   LAND_AREA_UNITS,
 } from "@/lib/api";
-import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { SUBMIT_LOGIN_NOTE, useRequireAuth } from "@/hooks/useRequireAuth";
+import { useFormDraft } from "@/hooks/useFormDraft";
 import { HelpCard, Loading, Modal, Ms, Toast } from "@/components/v2/services/ServiceShell";
 import {
   PricedProperty,
@@ -231,17 +232,22 @@ export default function LandProtectionForm() {
   const draftIsEmpty = (d: PropertyDraft) =>
     !d.location.trim() && !d.pincode.trim() && !d.areaValue.trim() && !d.dimension;
 
-  const validate = (d: PropertyDraft): Errors => {
+  const contactErrors = (): Errors => {
     const e: Errors = {};
     const name = fullName.trim();
     if (!name) e.fullName = "Full name is required";
     else if (name.length < 2) e.fullName = "Full name must be at least 2 characters";
     if (!phone.trim()) e.phone = "Mobile number is required";
-    else if (phone.trim().length !== 10) e.phone = "Enter a valid 10-digit mobile number";
+    else if (!/^\d{10}$/.test(phone.trim())) e.phone = "Enter a valid 10 digit mobile number";
+    return e;
+  };
+
+  const validate = (d: PropertyDraft): Errors => {
+    const e: Errors = contactErrors();
     if (!d.location.trim()) e.location = "Location is required";
     else if (d.location.trim().length < 2) e.location = "Location must be at least 2 characters";
     if (!d.pincode.trim()) e.pincode = "Pincode is required";
-    else if (d.pincode.trim().length !== 6) e.pincode = "Enter a valid 6-digit pincode";
+    else if (!/^\d{6}$/.test(d.pincode.trim())) e.pincode = "Enter a valid 6 digit pincode";
     if (!d.areaValue.trim() || !(parseFloat(d.areaValue) > 0)) e.area = "Land area is required";
     if (!d.dimension) e.dimension = "Please upload the dimension page";
     return e;
@@ -285,16 +291,30 @@ export default function LandProtectionForm() {
     setSurveyInput("");
   };
 
+  // Name, phone and the property being typed survive the login detour.
+  // Uploaded files cannot be kept, so the dimension page is picked again.
+  type SavedDraft = { fullName: string; phone: string; draft: PropertyDraft };
+  const saveDraft = useFormDraft<SavedDraft>("land-protection", (d) => {
+    if (fromRequestId) return;
+    setFullName(d.fullName || "");
+    setPhone(d.phone || "");
+    if (d.draft) setDraft({ ...emptyDraft(), ...d.draft, dimension: null, layout: null });
+  });
+
   const getPrice = async () => {
-    if (!requireAuth()) return;
     let list: PropertyDraft[] | null;
     if (editing === null && draftIsEmpty(draft) && added.length > 0) {
-      list = added;
-      setErrors({});
+      const e = contactErrors();
+      setErrors(e);
+      list = Object.keys(e).length === 0 ? added : null;
     } else {
       list = commitDraft();
     }
     if (!list) return;
+    if (!requireAuth(SUBMIT_LOGIN_NOTE)) {
+      saveDraft({ fullName, phone, draft: { ...draft, dimension: null, layout: null } });
+      return;
+    }
 
     setSubmitting(true);
     try {

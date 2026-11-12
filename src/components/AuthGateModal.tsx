@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { LogIn, X } from "lucide-react";
 import { useAuthGateStore } from "@/store/authGateStore";
+import { safeNextPath } from "@/lib/safeRedirect";
 
 export default function AuthGateModal() {
-  const { isOpen, redirectPath, close } = useAuthGateStore();
+  const { isOpen, redirectPath, message, close } = useAuthGateStore();
 
   if (!isOpen) return null;
 
-  const redirectQuery = `?redirect=${encodeURIComponent(redirectPath)}`;
+  const redirectQuery = `?next=${encodeURIComponent(safeNextPath(redirectPath))}`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -33,10 +34,12 @@ export default function AuthGateModal() {
         </div>
 
         <h2 className="text-xl font-semibold text-gray-900 mb-3">
-          Sign in to continue
+          {message || "Sign in to continue"}
         </h2>
         <p className="text-gray-500 text-sm leading-relaxed mb-8">
-          You need an account to do that. Log in or create one to continue.
+          {message
+            ? "Log in or create an account to continue. We will bring you back to this page."
+            : "You need an account to do that. Log in or create one to continue."}
         </p>
 
         <div className="flex flex-col gap-3">

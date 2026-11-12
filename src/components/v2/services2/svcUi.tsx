@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import type { ReactNode, MouseEvent } from "react";
 import "./services2.css";
+import { WhatsAppIcon } from "@/components/v2/BrandIcons";
 
 /* Shared building blocks for the v2 services flows. Markup and class names follow the
    approved HTML in "Landwalaa Website Redesign v2/source" (lw.css + svc.css). */
@@ -109,14 +110,15 @@ export function PhBand({
 export function HelpCard({ title }: { title: string }) {
   return (
     <div className="card pad-s help-c">
-      <span className="ibox">
-        <Ms n="chat" f />
+      <span className="ibox wa-i">
+        <WhatsAppIcon size={22} />
       </span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="h4">{title}</div>
         <div className="muted small">{HELP_PHONE}</div>
       </div>
       <a className="btn wa s" href={HELP_WA} target="_blank" rel="noopener noreferrer">
+        <WhatsAppIcon size={16} />
         Chat
       </a>
     </div>

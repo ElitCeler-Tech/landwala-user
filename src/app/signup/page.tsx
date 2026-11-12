@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { nextFromParams } from "@/lib/safeRedirect";
 import { signInWithPopup } from "firebase/auth";
 import { auth, googleProvider } from "@/lib/firebase";
 import { authApi } from "@/lib/api";
@@ -15,7 +16,7 @@ function SignUpForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isCompleting = searchParams.get("complete") === "true";
-  const redirectPath = searchParams.get("redirect") || "/";
+  const redirectPath = nextFromParams(searchParams);
 
   const {
     login,

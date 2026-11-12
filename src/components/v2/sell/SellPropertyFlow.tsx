@@ -10,7 +10,8 @@ import {
   PROPERTY_FACINGS,
 } from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
-import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { SUBMIT_LOGIN_NOTE, useRequireAuth } from "@/hooks/useRequireAuth";
+import { useFormDraft } from "@/hooks/useFormDraft";
 import LocationSearch from "./LocationSearch";
 import {
   Checklist,
@@ -97,10 +98,16 @@ export default function SellPropertyFlow() {
   const errors = {
     category: !category ? "Category is required" : "",
     name: !name.trim() ? "Name is required" : "",
-    mobile: !mobile ? "Mobile number is required" : mobile.length < 10 ? "Enter a valid number" : "",
+    mobile: !mobile ? "Mobile number is required" : !/^\d{10}$/.test(mobile) ? "Enter a valid 10 digit number" : "",
     location: !location.trim() ? "Location is required" : "",
-    size: !size.trim() ? "Size is required" : !unit ? "Please select a unit" : "",
-    price: !price ? "Price is required" : "",
+    size: !size.trim()
+      ? "Size is required"
+      : !(parseFloat(size) > 0)
+        ? "Size must be more than zero"
+        : !unit
+          ? "Please select a unit"
+          : "",
+    price: !price ? "Price is required" : !(Number(price) > 0) ? "Price must be more than zero" : "",
     negotiable: !negotiable ? "Please select" : "",
     facing: !facing ? "Facing is required" : "",
     images: images.length === 0 ? "At least one image is required" : "",
@@ -141,11 +148,49 @@ export default function SellPropertyFlow() {
     setter(list.filter((_, idx) => idx !== i));
   };
 
+  /* Typed values survive the login detour (files cannot be kept). */
+  type Draft = {
+    listingType: ListingType;
+    category: string;
+    name: string;
+    mobile: string;
+    location: string;
+    pincode: string;
+    plotLocation: string;
+    size: string;
+    unit: string;
+    price: string;
+    negotiable: "" | "Yes" | "No";
+    facing: string;
+    description: string;
+  };
+  const saveDraft = useFormDraft<Draft>("sell-property", (d) => {
+    if (d.listingType) setListingType(d.listingType);
+    setCategory(d.category || "");
+    setName(d.name || "");
+    setMobile(d.mobile || "");
+    setLocation(d.location || "");
+    setPincode(d.pincode || "");
+    setPlotLocation(d.plotLocation || "");
+    setSize(d.size || "");
+    setUnit(d.unit || "");
+    setPrice(d.price || "");
+    setNegotiable(d.negotiable || "");
+    setFacing(d.facing || "");
+    setDescription(d.description || "");
+  });
+
   const onSubmitClick = () => {
-    if (!requireAuth()) return;
     setAttempted(true);
     if (!valid) {
       showToast("Please fill all mandatory fields", "red");
+      return;
+    }
+    if (!requireAuth(SUBMIT_LOGIN_NOTE)) {
+      saveDraft({
+        listingType, category, name, mobile, location, pincode, plotLocation,
+        size, unit, price, negotiable, facing, description,
+      });
       return;
     }
     if (exceedsSizeLimit(size, unit)) {
@@ -156,6 +201,11 @@ export default function SellPropertyFlow() {
   };
 
   const submit = async () => {
+    if (!valid) return;
+    if (!requireAuth(SUBMIT_LOGIN_NOTE)) {
+      setModal(null);
+      return;
+    }
     setSubmitting(true);
     try {
       await propertySubmissionApi.submit({

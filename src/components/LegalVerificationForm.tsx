@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { MouseEvent } from "react";
-import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { SUBMIT_LOGIN_NOTE, useRequireAuth } from "@/hooks/useRequireAuth";
+import { useFormDraft } from "@/hooks/useFormDraft";
 import { useAuthStore } from "@/store/authStore";
 import {
   Consent,
@@ -173,7 +174,9 @@ export default function LegalVerificationForm({ onExit }: { onExit?: () => void 
     const e: Record<string, string> = {};
     if (!form.ownerName.trim()) e.ownerName = "Full name is required";
     if (!form.ownerMobile.trim()) e.ownerMobile = "Mobile number is required";
+    else if (!/^\d{10}$/.test(form.ownerMobile.trim())) e.ownerMobile = "Enter a valid 10 digit mobile number";
     if (!form.ownerEmail.trim()) e.ownerEmail = "Email ID is required";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.ownerEmail.trim())) e.ownerEmail = "Enter a valid email ID";
     if (!form.propertyType) e.propertyType = "Property type is required";
     if (!form.propertyLocation.trim()) e.propertyLocation = "Property location is required";
     if (!form.surveyNumber.trim()) e.surveyNumber = "Survey / Plot number is required";
@@ -210,12 +213,24 @@ export default function LegalVerificationForm({ onExit }: { onExit?: () => void 
     }
   };
 
+  /* Typed details survive the login detour; documents are picked again. */
+  const saveDraft = useFormDraft<{ form: Form; consent: boolean }>("legal-verification", (d) => {
+    if (!d.form) return;
+    setForm((f) => ({ ...f, ...d.form }));
+    setConsent(Boolean(d.consent));
+    setTouched(true);
+    setStep(2);
+  });
+
   const submit = async () => {
     markTried(2);
     const all = [...Object.values(step1Errors()), ...Object.values(step2Errors()), ...docErrors()];
     if (!consent) all.push("Consent is required to proceed");
     if (all.length) return setErrModal(all);
-    if (!requireAuth()) return;
+    if (!requireAuth(SUBMIT_LOGIN_NOTE)) {
+      saveDraft({ form, consent });
+      return;
+    }
 
     try {
       setLoading(true);

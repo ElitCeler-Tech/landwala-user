@@ -6,12 +6,13 @@ import Link from "next/link";
 import { Loader2, Check } from "lucide-react";
 import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { nextFromParams } from "@/lib/safeRedirect";
 import { authApi } from "@/lib/api";
 
 function ForgotPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectPath = searchParams.get("redirect") || "/";
+  const redirectPath = nextFromParams(searchParams);
   const loginHref = `/login?redirect=${encodeURIComponent(redirectPath)}`;
 
   const [step, setStep] = useState<"email" | "reset" | "done">("email");

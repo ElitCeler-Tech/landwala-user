@@ -42,4 +42,4 @@ button.field.ph { color: var(--muted); }
 .lpf .acts { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .lpf .upload.err { border-color: var(--red); }
 .lpf .upload label { cursor: pointer; }
-@media (max-width: 640px) { .lpf .fgrid { grid-template-columns: 1fr; } .lpf .area-row { grid-template-columns: 1fr; } .lpf .acts > * { flex: 1; } }
+@media (max-width: 640px) { .lpf .fgrid { grid-template-columns: 1fr; } .lpf .area-row { grid-template-columns: 1fr; } .lpf .acts { flex-direction: column-reverse; flex-wrap: nowrap; } .lpf .acts > * { flex: none; height: 48px; width: 100%; } }

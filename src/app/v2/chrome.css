@@ -26,3 +26,36 @@
   .dock-space { display: none; }
   @media (max-width: 1080px) { .dock-space { display: block; height: 100px; } }
 }
+
+/* Real store badges (home app band) and footer contact icon chips */
+.store-badge { display: inline-flex; align-items: center; gap: 10px; height: 50px; padding: 0 18px; border-radius: 12px; background: #0B0F1A; color: #fff; font-size: 10.5px; line-height: 1.15; letter-spacing: .02em; transition: transform .1s, background .15s; }
+.store-badge b { display: block; font-size: 16px; font-weight: 700; letter-spacing: 0; }
+.store-badge:hover { background: #1B2333; transform: translateY(-1px); }
+.store-badge svg { flex: none; }
+.ft .stores a svg { flex: none; color: #fff; }
+.ft li .ci { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; background: rgba(255,255,255,.1); flex: none; }
+.ft li .ci .ms { font-size: 15px; opacity: 1; }
+.ft li .ci.call { background: rgba(251,139,35,.18); }
+.ft li .ci.call .ms { color: #FFB066; }
+.ft li .ci.wa { background: rgba(31,175,90,.2); color: #4ADE80; }
+.ft li { gap: 10px; }
+
+/* Property cards: every photo sits in the same 16:11 frame, whatever its shape */
+.pc .ph { overflow: hidden; flex: none; }
+.pc .ph > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ibox.wa-i, .help-c .ibox { background: #E7F7EE; color: #1FAF5A; }
+.btn.wa svg { flex: none; }
+
+/* Phone spacing fixes */
+@media (max-width: 640px) {
+  /* stacked form buttons were set to share height (flex: 1) and collapsed to a sliver */
+  .acts .btn, .fc .acts .btn { flex: none; height: 48px; }
+  /* Your land > Plan > Payment stays on one line */
+  .flow { flex-wrap: nowrap; gap: 6px; }
+  .flow .bar { flex: 1; width: auto; min-width: 10px; }
+  .flow .st { gap: 6px; font-size: 12.5px; }
+  /* area unit tabs fit the width instead of hiding Acres off screen */
+  .seg[role="radiogroup"] { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
+  .seg[role="radiogroup"] > * { padding: 0 6px; font-size: 12.5px; justify-content: center; }
+  .store-badge { flex: 1; justify-content: center; }
+}

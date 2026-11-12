@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { wishlistApi, WishlistItem } from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
+import { prettyPriceRange } from "@/lib/priceRange";
 
 const WishlistCard = ({
   item,
@@ -77,7 +78,7 @@ const WishlistCard = ({
         <p className="text-gray-500 mb-6">{location}</p>
 
         <p className="font-bold text-[#1d2567] text-lg">
-          {typeLabel} | {priceRange}
+          {typeLabel} | {prettyPriceRange(priceRange)}
         </p>
       </div>
 

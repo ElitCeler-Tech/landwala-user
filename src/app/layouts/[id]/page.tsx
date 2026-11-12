@@ -6,7 +6,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { layoutsApi, Layout, LayoutSlot, enquiriesApi } from "@/lib/api";
-import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { SUBMIT_LOGIN_NOTE, useRequireAuth } from "@/hooks/useRequireAuth";
 import { Crumb, HelpCard, Ms, Overlay, Spinner, Toast } from "@/components/v2/services2/svcUi";
 import type { ToastState } from "@/components/v2/services2/svcUi";
 import { useLayoutWishlist } from "@/components/v2/services2/useLayoutWishlist";
@@ -202,7 +202,7 @@ export default function LayoutDetailsPage() {
 
   const handleEnquiry = async (slot: LayoutSlot) => {
     if (enquiryLoading || !layout) return;
-    if (!requireAuth()) return;
+    if (!requireAuth(SUBMIT_LOGIN_NOTE)) return;
     try {
       setEnquiryLoading(true);
       await enquiriesApi.submit({

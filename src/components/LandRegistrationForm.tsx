@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { landRegistrationApi, LandRegistrationSubmitData } from "@/lib/api";
-import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { SUBMIT_LOGIN_NOTE, useRequireAuth } from "@/hooks/useRequireAuth";
+import { useFormDraft } from "@/hooks/useFormDraft";
 import { HelpCard, Modal, Ms, Toast } from "@/components/v2/services/ServiceShell";
 import { PLOT_TYPES, REGISTRATION_STEPS } from "@/components/v2/services/registrationSteps";
 
@@ -79,20 +80,37 @@ export default function LandRegistrationForm() {
     setLeaveTo(href);
   };
 
-  const handleNextStep = () => {
+  // Typed details survive the login detour; the visitor lands back on step 2.
+  const saveDraft = useFormDraft<typeof formData>("land-registration", (d) => {
+    setFormData((prev) => ({ ...prev, ...d }));
+    if (d.name && d.phone && d.email) setStep(2);
+  });
+
+  const step1Errors = (): Step1Errors => {
     const e: Step1Errors = {};
     const name = formData.name.trim();
     if (!name) e.name = "Name is required";
     else if (name.length < 2) e.name = "Name must be at least 2 characters";
     if (!formData.phone.trim()) e.phone = "Phone number is required";
-    else if (formData.phone.trim().length !== 10) e.phone = "Please enter a valid 10 digit phone number";
+    else if (!/^\d{10}$/.test(formData.phone.trim())) e.phone = "Please enter a valid 10 digit phone number";
     if (!formData.email.trim()) e.email = "Email is required";
     else if (!EMAIL_RE.test(formData.email.trim())) e.email = "Please enter a valid email address";
+    return e;
+  };
+
+  const handleNextStep = () => {
+    const e = step1Errors();
     setErrors(e);
     if (Object.keys(e).length === 0) setStep(2);
   };
 
   const handleSubmit = async () => {
+    const e1 = step1Errors();
+    if (Object.keys(e1).length) {
+      setErrors(e1);
+      setStep(1);
+      return;
+    }
     const miss: string[] = [];
     if (!formData.location.trim()) miss.push("Location is required");
     else if (formData.location.trim().length < 2) miss.push("Location must be at least 2 characters");
@@ -101,7 +119,10 @@ export default function LandRegistrationForm() {
       setMissing(miss);
       return;
     }
-    if (!requireAuth()) return;
+    if (!requireAuth(SUBMIT_LOGIN_NOTE)) {
+      saveDraft(formData);
+      return;
+    }
 
     try {
       setLoading(true);

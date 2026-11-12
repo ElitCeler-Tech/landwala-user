@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { propertySubmissionApi, PROPERTY_FACINGS } from "@/lib/api";
-import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { SUBMIT_LOGIN_NOTE, useRequireAuth } from "@/hooks/useRequireAuth";
+import { useFormDraft } from "@/hooks/useFormDraft";
 import {
   Checklist,
   CheckState,
@@ -81,9 +82,15 @@ export default function ListPropertyForm() {
   const e1 = {
     name: !name.trim() ? "Please enter the property name" : "",
     listingType: !listingType ? "Please select a listing type" : "",
-    size: !size.trim() ? "Please enter the plot size" : !unit ? "Please select a unit" : "",
+    size: !size.trim()
+      ? "Please enter the plot size"
+      : !(parseFloat(size) > 0)
+        ? "Plot size must be more than zero"
+        : !unit
+          ? "Please select a unit"
+          : "",
     facings: facings.length === 0 ? "Please select at least one facing direction" : "",
-    price: !price ? "Please enter the price" : "",
+    price: !price ? "Please enter the price" : !(Number(price) > 0) ? "Price must be more than zero" : "",
   };
   const e2 = { plotLocation: !plotLocation.trim() ? "Please enter the plot location" : "" };
   const e3 = { images: images.length === 0 ? "Please upload at least one property image" : "" };
@@ -136,6 +143,30 @@ export default function ListPropertyForm() {
     setter(list.filter((_, idx) => idx !== i));
   };
 
+  /* ---------- keep typed values across the login detour (files cannot be kept) ---------- */
+  type Draft = {
+    listingType: string;
+    name: string;
+    size: string;
+    unit: string;
+    price: string;
+    negotiable: "" | "Yes" | "No";
+    facings: string[];
+    description: string;
+    plotLocation: string;
+  };
+  const saveDraft = useFormDraft<Draft>("list-property", (d) => {
+    setListingType(d.listingType || "");
+    setName(d.name || "");
+    setSize(d.size || "");
+    setUnit(d.unit || "");
+    setPrice(d.price || "");
+    setNegotiable(d.negotiable || "");
+    setFacings(Array.isArray(d.facings) ? d.facings : []);
+    setDescription(d.description || "");
+    setPlotLocation(d.plotLocation || "");
+  });
+
   /* ---------- submit ---------- */
   const reset = () => {
     images.forEach(releaseFile);
@@ -157,7 +188,6 @@ export default function ListPropertyForm() {
   };
 
   const addPlot = async () => {
-    if (!requireAuth()) return;
     for (const s of [1, 2, 3] as const) {
       const msg = stepError(s);
       if (msg) {
@@ -166,6 +196,10 @@ export default function ListPropertyForm() {
         go(s);
         return;
       }
+    }
+    if (!requireAuth(SUBMIT_LOGIN_NOTE)) {
+      saveDraft({ listingType, name, size, unit, price, negotiable, facings, description, plotLocation });
+      return;
     }
     if (exceedsSizeLimit(size, unit)) {
       setModal("processed");

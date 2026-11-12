@@ -41,6 +41,7 @@ import {
   Property,
   authApi,
 } from "@/lib/api";
+import { prettyPriceRange } from "@/lib/priceRange";
 
 const WishlistCard = ({ item }: { item: WishlistItem }) => {
   const isLayout = item.type === "LAYOUT" && item.layout;
@@ -84,7 +85,7 @@ const WishlistCard = ({ item }: { item: WishlistItem }) => {
         <p className="text-gray-500 mb-4 text-sm">{location}</p>
 
         <p className="font-bold text-[#1d2567] text-base">
-          {typeLabel} | {priceRange}
+          {typeLabel} | {prettyPriceRange(priceRange)}
         </p>
       </div>
 

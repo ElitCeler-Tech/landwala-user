@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Loader2, Smartphone, Mail } from "lucide-react";
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { nextFromParams } from "@/lib/safeRedirect";
 import { signInWithPopup } from "firebase/auth";
 import { auth, googleProvider } from "@/lib/firebase";
 import { authApi } from "@/lib/api";
@@ -21,7 +22,7 @@ const inputClass =
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectPath = searchParams.get("redirect") || "/";
+  const redirectPath = nextFromParams(searchParams);
   const { login, isAuthenticated, setLoading, isLoading, user } =
     useAuthStore();
 

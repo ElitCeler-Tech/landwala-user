@@ -4,6 +4,7 @@ import { ReactNode, useEffect } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import "./services-v2.css";
+import { WhatsAppIcon } from "@/components/v2/BrandIcons";
 
 export const HELP_PHONE = "+91 99487 64666";
 export const HELP_WA = "https://wa.me/919948764666";
@@ -26,14 +27,15 @@ export function Ms({ n, f, className }: { n: string; f?: boolean; className?: st
 export function HelpCard({ title, className = "card pad-s help-c" }: { title: string; className?: string }) {
   return (
     <div className={className}>
-      <span className="ibox">
-        <Ms n="chat" f />
+      <span className="ibox wa-i">
+        <WhatsAppIcon size={22} />
       </span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="h4">{title}</div>
         <div className="muted small">{HELP_PHONE}</div>
       </div>
       <a className="btn wa s" href={HELP_WA} target="_blank" rel="noopener noreferrer">
+        <WhatsAppIcon size={16} />
         Chat
       </a>
     </div>

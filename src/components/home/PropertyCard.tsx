@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { Property } from "@/lib/api";
+import { prettyPriceRange } from "@/lib/priceRange";
 
 const FALLBACK_IMG = "https://placehold.co/900x620/E8EDF3/7B8899?text=LandWalaa";
 
@@ -73,7 +74,7 @@ export default function PropertyCard({
           </div>
         )}
         <div className="pf">
-          <span className="pr">{prop.priceRange}</span>
+          <span className="pr">{prettyPriceRange(prop.priceRange)}</span>
           <span className="go"><span className="ms">arrow_forward</span></span>
         </div>
       </div>

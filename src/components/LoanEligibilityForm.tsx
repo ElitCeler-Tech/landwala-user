@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { MouseEvent } from "react";
-import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { SUBMIT_LOGIN_NOTE, useRequireAuth } from "@/hooks/useRequireAuth";
+import { useFormDraft } from "@/hooks/useFormDraft";
 import { useAuthStore } from "@/store/authStore";
 import {
   Consent,
@@ -167,13 +168,16 @@ export default function LoanEligibilityForm() {
     if (!form.mobileNumber.trim()) {
       inline.mobileNumber = "Mobile number is required";
       list.push("Mobile number is required");
-    } else if (digitsOnly(form.mobileNumber).length < 10) {
-      inline.mobileNumber = "Enter valid 10-digit number";
-      list.push("Enter valid 10-digit mobile number");
+    } else if (!/^\d{10}$/.test(form.mobileNumber.trim())) {
+      inline.mobileNumber = "Enter valid 10 digit number";
+      list.push("Enter valid 10 digit mobile number");
     }
     if (!form.age.trim()) {
       inline.age = "Age is required";
       list.push("Age is required");
+    } else if (!(Number(form.age) >= 18 && Number(form.age) <= 100)) {
+      inline.age = "Enter an age between 18 and 100";
+      list.push("Enter an age between 18 and 100");
     }
     if (!form.email.trim()) {
       inline.email = "Email is required";
@@ -198,17 +202,23 @@ export default function LoanEligibilityForm() {
     if (!digitsOnly(form.monthlyIncome)) {
       inline.monthlyIncome = "Monthly income is required";
       list.push("Monthly income is required");
+    } else if (!(Number(digitsOnly(form.monthlyIncome)) > 0)) {
+      inline.monthlyIncome = "Monthly income must be more than zero";
+      list.push("Monthly income must be more than zero");
     }
     if (!form.pan.trim()) {
       inline.pan = "PAN number is required";
       list.push("PAN number is required");
+    } else if (!/^[A-Z]{5}\d{4}[A-Z]$/.test(form.pan.trim())) {
+      inline.pan = "Enter a valid PAN, like ABCDE1234F";
+      list.push("Enter a valid PAN number");
     }
     if (!form.aadhaar.trim()) {
       inline.aadhaar = "Aadhaar number is required";
       list.push("Aadhaar number is required");
     } else if (form.aadhaar.length !== 12) {
-      inline.aadhaar = "Enter valid 12-digit Aadhaar";
-      list.push("Enter valid 12-digit Aadhaar");
+      inline.aadhaar = "Enter valid 12 digit Aadhaar";
+      list.push("Enter valid 12 digit Aadhaar");
     }
     return { inline, list };
   };
@@ -223,9 +233,14 @@ export default function LoanEligibilityForm() {
       inline.propertyLocation = "Property location is required";
       list.push("Property location is required");
     }
+    const loanAmount = Number(digitsOnly(form.loanAmountRequired));
     if (!digitsOnly(form.loanAmountRequired)) {
       inline.loanAmountRequired = "Loan amount is required";
       list.push("Loan amount is required");
+    } else if (loanAmount < 10000 || loanAmount > 100000000) {
+      // Same range the backend accepts for the requested amount.
+      inline.loanAmountRequired = "Enter an amount between ₹10,000 and ₹10,00,00,000";
+      list.push("Loan amount must be between ₹10,000 and ₹10,00,00,000");
     }
     if (!docs.pan) list.push("PAN card is required");
     if (!docs.aadhaar) list.push("Aadhaar card is required");
@@ -252,11 +267,32 @@ export default function LoanEligibilityForm() {
     setStep(step + 1);
   };
 
+  /* Typed details survive the login detour; documents are picked again. */
+  const saveDraft = useFormDraft<{ form: Form; consent: boolean }>("loan-eligibility", (d) => {
+    if (!d.form) return;
+    setForm((f) => ({ ...f, ...d.form }));
+    setConsent(Boolean(d.consent));
+    setTouched(true);
+    // PAN and Aadhaar numbers are never stored, so they are typed again.
+    setStep(1);
+  });
+
   const submit = async () => {
+    // Earlier steps are checked again so nothing skipped can slip through.
+    const s1 = step1();
+    const s2 = step2();
+    if (s1.list.length || s2.list.length) {
+      markTried(s1.list.length ? 0 : 1);
+      setStep(s1.list.length ? 0 : 1);
+      return setErrModal({ title: "Please fill all mandatory fields:", errors: [...s1.list, ...s2.list] });
+    }
     markTried(2);
     const r = step3();
     if (r.list.length) return setErrModal({ title: "Please fix the following issues:", errors: r.list });
-    if (!requireAuth()) return;
+    if (!requireAuth(SUBMIT_LOGIN_NOTE)) {
+      saveDraft({ form: { ...form, pan: "", aadhaar: "" }, consent });
+      return;
+    }
     if (!docs.pan || !docs.aadhaar || !docs.income) return;
 
     try {
@@ -432,7 +468,7 @@ export default function LoanEligibilityForm() {
                   <TextField label="Total Work Experience (years)" value={form.totalWorkExperience} onChange={(v) => set("totalWorkExperience", digitsOnly(v).slice(0, 2))} placeholder="Enter total work experience" inputMode="numeric" />
                   <TextField label="Monthly Income (₹)" required value={money(form.monthlyIncome)} onChange={(v) => set("monthlyIncome", digitsOnly(v).slice(0, 10))} placeholder="Enter monthly income" inputMode="numeric" error={e2.monthlyIncome} />
                   <TextField label="PAN Number" required value={form.pan} onChange={(v) => set("pan", v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10))} placeholder="Enter PAN number" maxLength={10} error={e2.pan} />
-                  <TextField className="full" label="Aadhaar Number" required value={form.aadhaar} onChange={(v) => set("aadhaar", digitsOnly(v).slice(0, 12))} placeholder="Enter 12-digit Aadhaar number" inputMode="numeric" error={e2.aadhaar} />
+                  <TextField className="full" label="Aadhaar Number" required value={form.aadhaar} onChange={(v) => set("aadhaar", digitsOnly(v).slice(0, 12))} placeholder="Enter 12 digit Aadhaar number" inputMode="numeric" error={e2.aadhaar} />
                 </div>
                 <div style={{ marginTop: 22 }}>
                   <label className="fl">Do you have any existing loans?</label>

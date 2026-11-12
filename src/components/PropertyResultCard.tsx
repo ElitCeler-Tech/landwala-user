@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Property } from "@/lib/api";
 import { useWishlist } from "@/hooks/useWishlist";
+import { prettyPriceRange } from "@/lib/priceRange";
 
 interface LegacyPropertyProps {
   id?: string | number;
@@ -107,7 +108,7 @@ export default function PropertyResultCard({
             </h3>
           </Link>
 
-          <p className="text-[#2e3675] text-2xl font-bold mb-2">{priceRange}</p>
+          <p className="text-[#2e3675] text-2xl font-bold mb-2">{prettyPriceRange(priceRange)}</p>
 
           <div className="flex items-center text-gray-600 mb-2">
             <MapPin className="w-4 h-4 mr-1 text-gray-400" />

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { load } from "@cashfreepayments/cashfree-js";
 import { landProtectionApi, paymentsApi } from "@/lib/api";
+import { SUBMIT_LOGIN_NOTE, useRequireAuth } from "@/hooks/useRequireAuth";
 import { HelpCard, Loading, Modal, Ms, Toast } from "./ServiceShell";
 import {
   CASHFREE_MODE,
@@ -17,6 +18,7 @@ import {
   planRange,
   saveLandPricingSession,
 } from "./landPricingSession";
+import { WhatsAppIcon } from "@/components/v2/BrandIcons";
 
 type Result = "success" | "failed" | "verify" | null;
 
@@ -27,6 +29,7 @@ type Result = "success" | "failed" | "verify" | null;
  */
 export default function LandPricing() {
   const router = useRouter();
+  const { requireAuth } = useRequireAuth();
   const searchParams = useSearchParams();
   const orderId = searchParams.get("order_id");
 
@@ -125,7 +128,13 @@ export default function LandPricing() {
 
   const pay = async (index: number) => {
     const prop = session?.properties[index];
-    if (!prop?.plan || prop.paid) return;
+    if (!prop?.plan || prop.paid || !prop.requestId) return;
+    if (!(prop.plan.offer > 0)) {
+      setToast("This plan has no price yet. Please contact us.");
+      return;
+    }
+    // The properties were saved before payment; paying still needs a live login.
+    if (!requireAuth(SUBMIT_LOGIN_NOTE)) return;
     setPaying(true);
     try {
       const order = await paymentsApi.createOrder(
@@ -250,7 +259,7 @@ export default function LandPricing() {
               Close
             </button>
             <a className="btn wa" href="https://wa.me/919948764666" target="_blank" rel="noopener noreferrer">
-              <Ms n="chat" f />
+              <WhatsAppIcon size={18} />
               Contact support
             </a>
           </div>
