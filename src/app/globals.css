@@ -10,6 +10,7 @@
 @import "./v2/buy.css";
 @import "./v2/chrome.css";
 @import "./v2/home.css";
+@import "./v2/login.css";
 
 html {
   scroll-behavior: smooth;

@@ -1,0 +1,151 @@
+/* Sign in page (approved login redesign, Option A): layout photo under a navy
+   wash on the left, a calm white form on the right. On phones the photo
+   becomes a short band and the form slides up over it as a sheet. */
+@layer components {
+
+.lgn { display: grid; grid-template-columns: clamp(400px, 44.5vw, 640px) 1fr; min-height: 100vh; min-height: 100dvh; background: #fff; color: var(--ink); }
+
+/* left: photo panel */
+.lgn-vis { position: relative; color: #fff; overflow: hidden; background: var(--navy); }
+.lgn-vis .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.lgn-vis .scrim { position: absolute; inset: 0; background: rgba(17, 24, 74, .58); }
+.lgn-vis .in { position: relative; min-height: 100%; display: flex; flex-direction: column; padding: 44px 56px 48px; }
+.lgn-chip { background: #fff; border-radius: 14px; padding: 9px 14px; display: inline-flex; align-self: flex-start; }
+.lgn-chip img { height: 30px; width: auto; }
+.lgn-vis .copy { margin-top: auto; padding-top: 40px; }
+.lgn-pill { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 13px; border-radius: 999px; font-size: 12.5px; font-weight: 800; white-space: nowrap; background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.18); }
+.lgn-pill .ms { font-size: 16px; }
+.lgn-vis h1 { font-size: 46px; line-height: 1.08; font-weight: 800; letter-spacing: -.035em; margin-top: 20px; max-width: 500px; }
+.lgn-vis .copy > p { font-size: 16.5px; color: rgba(255,255,255,.82); margin-top: 16px; max-width: 470px; }
+.lgn-feat { display: grid; gap: 12px; margin-top: 34px; list-style: none; }
+.lgn-feat li { display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 13px 16px; backdrop-filter: blur(6px); }
+.lgn-feat .ic { width: 40px; height: 40px; border-radius: 12px; background: #fff; color: var(--navy); display: grid; place-items: center; flex: none; }
+.lgn-feat b { display: block; font-size: 15px; }
+.lgn-feat small { display: block; font-size: 13px; color: rgba(255,255,255,.72); font-weight: 500; }
+
+/* right: form side */
+.lgn-main { display: flex; flex-direction: column; padding: 32px 56px; background: #fff; }
+.lgn-main .top { display: flex; justify-content: flex-end; }
+.lgn-main .mid { flex: 1; display: grid; place-items: center; padding: 32px 0; }
+.lgn-main .foot { display: flex; justify-content: center; gap: 18px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.lgn-main .foot a:hover { color: var(--ink-2); }
+.lgn-help { height: 42px; border-radius: 21px; border: 1px solid var(--line); padding: 0 16px 0 12px; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; color: var(--ink-2); background: #fff; transition: border-color .15s; }
+.lgn-help:hover { border-color: var(--line-2); }
+.lgn-help svg { color: #1FAF5A; }
+.lgn-help-m { display: none; }
+
+/* the form */
+.lgn-fm { width: 100%; max-width: 440px; }
+.lgn-fm .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--orange-2); }
+.lgn-fm .t { font-size: 32px; line-height: 1.12; font-weight: 800; letter-spacing: -.03em; margin-top: 8px; color: var(--ink); }
+.lgn-fm .s { color: var(--ink-2); font-size: 15px; margin-top: 8px; }
+.lgn-fm .s b { color: var(--ink); white-space: nowrap; }
+.lgn-fm .s button { color: var(--navy); font-weight: 800; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.lgn-fm .s button .ms { font-size: 16px; }
+.lgn-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--box); margin-top: 26px; }
+.lgn-tabs button { height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--ink-2); transition: color .15s, background .15s; }
+.lgn-tabs button .ms { font-size: 19px; }
+.lgn-tabs button:hover { color: var(--navy); }
+.lgn-tabs button[aria-selected="true"] { background: #fff; color: var(--navy); font-weight: 800; box-shadow: 0 1px 2px rgba(15,27,45,.08), 0 2px 8px -4px rgba(15,27,45,.18); }
+.lgn-fb { margin-top: 22px; display: grid; gap: 18px; }
+.lgn-fl { font-size: 13px; font-weight: 700; color: var(--ink-2); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: baseline; }
+.lgn-fl a { color: var(--navy); font-weight: 800; }
+.lgn-fl a:hover { text-decoration: underline; text-underline-offset: 2px; }
+.lgn-field { height: 54px; border: 1.5px solid var(--line-2); border-radius: 13px; background: #fff; display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 16px; font-weight: 600; color: var(--ink); transition: border-color .15s, box-shadow .15s; }
+.lgn-field > .ms { color: var(--muted); }
+.lgn-field input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font: inherit; color: inherit; }
+.lgn-field input::placeholder { color: var(--muted); font-weight: 500; opacity: 1; }
+.lgn-field input[type="password"] { letter-spacing: 3px; }
+.lgn-field input[type="password"]::placeholder { letter-spacing: normal; }
+.lgn-field .pre { display: flex; align-items: center; gap: 8px; font-weight: 800; padding-right: 14px; border-right: 1.5px solid var(--line-2); height: 24px; }
+.lgn-field .flag { width: 20px; height: 14px; border-radius: 3px; overflow: hidden; display: grid; grid-template-rows: 1fr 1fr 1fr; box-shadow: 0 0 0 1px rgba(15,27,45,.08); }
+.lgn-field .flag i:nth-child(1) { background: #FF9933; }
+.lgn-field .flag i:nth-child(2) { background: #fff; }
+.lgn-field .flag i:nth-child(3) { background: #138808; }
+.lgn-field .end { margin-left: auto; color: var(--muted); display: grid; place-items: center; }
+.lgn-field .end.ok { color: var(--green); }
+.lgn-field button.end:hover { color: var(--ink-2); }
+.lgn-field:focus-within { border-color: var(--navy); box-shadow: 0 0 0 4px var(--navy-soft); }
+.lgn-field.err, .lgn-field.err:focus-within { border-color: var(--red); box-shadow: 0 0 0 4px var(--red-soft); }
+.lgn-field.off { background: var(--box); color: var(--ink-2); }
+.lgn-ferr { color: var(--red); font-size: 13px; font-weight: 700; margin-top: 8px; display: flex; gap: 6px; align-items: center; }
+.lgn-fhelp { color: var(--muted); font-size: 13px; margin-top: 8px; display: flex; gap: 6px; align-items: center; font-weight: 500; }
+.lgn-ferr .ms, .lgn-fhelp .ms { font-size: 17px; }
+
+/* four OTP boxes over one real input, so paste and SMS autofill just work */
+.lgn-otp { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.lgn-otp span { height: 64px; border: 1.5px solid var(--line-2); border-radius: 14px; display: grid; place-items: center; font-size: 26px; font-weight: 800; color: var(--ink); background: #fff; transition: border-color .15s, box-shadow .15s; }
+.lgn-otp span.fill { border-color: #B9C3D3; }
+.lgn-otp.err span { border-color: var(--red); }
+.lgn-otp input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; font-size: 16px; color: transparent; caret-color: transparent; cursor: text; }
+.lgn-otp input:focus ~ span.cur { border-color: var(--navy); box-shadow: 0 0 0 4px var(--navy-soft); }
+.lgn-otp input:focus ~ span.cur::after { content: ''; width: 2px; height: 28px; background: var(--navy); animation: lgn-blink 1s steps(1) infinite; }
+.lgn-resend { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.lgn-resend .tm { display: inline-flex; align-items: center; gap: 6px; }
+.lgn-resend .tm .ms { font-size: 17px; color: var(--muted); }
+.lgn-resend .tm b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.lgn-resend button { color: var(--navy); font-weight: 800; }
+.lgn-resend button:disabled { color: var(--muted); font-weight: 700; cursor: default; }
+
+.lgn-alert { border-radius: 13px; padding: 13px 14px; display: flex; gap: 12px; align-items: flex-start; font-size: 13.5px; line-height: 1.45; }
+.lgn-alert > .ms { margin-top: 1px; }
+.lgn-alert b { display: block; font-size: 14px; }
+.lgn-alert.bad { background: var(--red-soft); color: #8E0A26; }
+.lgn-alert.bad > .ms { color: var(--red); }
+.lgn-alert.warn { background: var(--amber-soft); color: var(--amber); }
+.lgn-alert.warn a { color: var(--navy); font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
+
+.lgn-btn { height: 50px; width: 100%; border-radius: 12px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 800; white-space: nowrap; background: var(--navy); color: #fff; transition: background .15s, transform .05s; }
+.lgn-btn:hover { background: var(--navy-2); }
+.lgn-btn:active { transform: translateY(1px); }
+.lgn-btn:disabled { background: #3A4282; cursor: default; transform: none; }
+.lgn-btn .ms { font-size: 20px; }
+.lgn-spin { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.3); border-top-color: #fff; animation: lgn-rot .8s linear infinite; flex: none; }
+.lgn-or { display: flex; align-items: center; gap: 14px; margin: 22px 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+.lgn-or i { flex: 1; height: 1px; background: var(--line); }
+.lgn-gbtn { height: 50px; width: 100%; border-radius: 12px; border: 1.5px solid #C9D3DF; background: #fff; display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 800; font-size: 15px; color: var(--ink); transition: border-color .15s, opacity .15s; }
+.lgn-gbtn:hover { border-color: var(--navy); }
+.lgn-gbtn:disabled { opacity: .5; cursor: default; border-color: #C9D3DF; }
+.lgn-alt { text-align: center; margin-top: 22px; font-size: 14px; color: var(--ink-2); font-weight: 600; }
+.lgn-alt a { color: var(--navy); font-weight: 800; margin-left: 4px; }
+.lgn-alt a:hover { text-decoration: underline; text-underline-offset: 2px; }
+.lgn-fm.busy .lgn-field, .lgn-fm.busy .lgn-tabs { opacity: .6; }
+
+@keyframes lgn-rot { to { transform: rotate(360deg); } }
+@keyframes lgn-blink { 50% { opacity: 0; } }
+
+/* narrower desktops */
+@media (max-width: 1180px) {
+  .lgn-vis .in { padding: 36px 40px 40px; }
+  .lgn-vis h1 { font-size: 38px; }
+  .lgn-main { padding: 28px 40px; }
+}
+
+/* phones and small tablets: photo band on top, form as a sheet */
+@media (max-width: 860px) {
+  .lgn { display: block; background: #fff; }
+  .lgn-vis { height: 224px; }
+  .lgn-vis .in { min-height: 0; height: 100%; padding: 24px 20px 0; }
+  .lgn-chip { padding: 7px 11px; border-radius: 12px; }
+  .lgn-chip img { height: 24px; }
+  .lgn-vis .copy { margin-top: 0; padding-top: 0; }
+  .lgn-vis .copy > p, .lgn-pill, .lgn-feat { display: none; }
+  .lgn-vis h1 { font-size: 25px; line-height: 1.15; letter-spacing: -.025em; margin-top: 18px; max-width: 300px; }
+  .lgn-main { position: relative; margin-top: -26px; border-radius: 26px 26px 0 0; padding: 26px 20px 28px; }
+  .lgn-main .top, .lgn-main .foot { display: none; }
+  .lgn-main .mid { display: block; padding: 0; }
+  .lgn-fm { max-width: 520px; margin: 0 auto; }
+  .lgn-help-m { display: flex; justify-content: center; gap: 8px; align-items: center; margin-top: 26px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  .lgn-help-m svg { color: #1FAF5A; }
+  .lgn-fm .t { font-size: 26px; }
+  .lgn-fm .s { font-size: 14px; }
+  .lgn-tabs { margin-top: 20px; }
+  .lgn-tabs button { height: 40px; font-size: 13.5px; }
+  .lgn-fb { margin-top: 18px; gap: 16px; }
+  .lgn-field { height: 52px; }
+  .lgn-otp span { height: 60px; }
+  .lgn-or { margin: 18px 0; }
+  .lgn-alt { margin-top: 18px; }
+}
+
+}
