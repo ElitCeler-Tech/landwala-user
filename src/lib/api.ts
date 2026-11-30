@@ -433,6 +433,27 @@ export const authApi = {
     return response.data;
   },
 
+  /** Email login, step one: a 4 digit code is emailed to the address.
+   *  accountExists is false for an unknown address. */
+  requestEmailOtp: async (
+    email: string,
+  ): Promise<{ message: string; accountExists: boolean }> => {
+    const response = await api.post("/auth/login-email-otp/request", { email });
+    return response.data;
+  },
+
+  /** Email login, step two. Returns the same session as the mobile login. */
+  verifyEmailOtp: async (
+    email: string,
+    otp: string,
+  ): Promise<GoogleAuthResponse> => {
+    const response = await api.post("/auth/login-email-otp/verify", {
+      email,
+      otp,
+    });
+    return response.data;
+  },
+
   signup: async (credentials: {
     email: string;
     password: string;

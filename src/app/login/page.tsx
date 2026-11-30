@@ -19,7 +19,7 @@ type Method = "mobile" | "email";
  * red; problems from the server show as a message above the fields.
  */
 type Problem =
-  | { where: "phone" | "otp" | "email" | "password"; text: string }
+  | { where: "phone" | "otp" | "email"; text: string }
   | { where: "server"; title: string; text: string; retry?: boolean };
 
 const RESEND_SECONDS = 30;
@@ -80,19 +80,15 @@ function LoginForm() {
   const [method, setMethod] = useState<Method>("mobile");
   const [problem, setProblem] = useState<Problem | null>(null);
 
-  // Email + password
+  // Email or mobile number, then a 4 digit OTP
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-
-  // Mobile number + OTP
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [noAccount, setNoAccount] = useState(false);
   const [resendIn, setResendIn] = useState(0);
   // Which request is running, for the button label.
-  const [busy, setBusy] = useState<"send" | "verify" | "email" | "google" | null>(null);
+  const [busy, setBusy] = useState<"send" | "verify" | "google" | null>(null);
 
   // Redirect if already authenticated (and user is not new)
   useEffect(() => {
@@ -119,6 +115,9 @@ function LoginForm() {
     setMethod(m);
     setProblem(null);
     setNoAccount(false);
+    setOtpSent(false);
+    setOtp("");
+    setResendIn(0);
   };
 
   type Session = Awaited<ReturnType<typeof authApi.login>>;
@@ -163,36 +162,15 @@ function LoginForm() {
     }
   };
 
-  const handleEmailLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !password) {
-      setProblem({
-        where: email ? "password" : "email",
-        text: "Please enter both email and password",
-      });
+  const sendOtp = async () => {
+    const byEmail = method === "email";
+    const emailTrim = email.trim();
+    if (!byEmail && phone.length !== 10) {
+      setProblem({ where: "phone", text: "Enter a valid 10 digit mobile number" });
       return;
     }
-    try {
-      setLoading(true);
-      setBusy("email");
-      setProblem(null);
-      finishLogin(await authApi.login({ email, password }));
-    } catch (err: unknown) {
-      console.error("Login error:", err);
-      setProblem({
-        where: "server",
-        title: "Could not sign you in",
-        text: apiMessage(err, "Failed to login. Please try again."),
-      });
-    } finally {
-      setLoading(false);
-      setBusy(null);
-    }
-  };
-
-  const sendOtp = async () => {
-    if (phone.length !== 10) {
-      setProblem({ where: "phone", text: "Enter a valid 10 digit mobile number" });
+    if (byEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrim)) {
+      setProblem({ where: "email", text: "Enter a valid email address" });
       return;
     }
     try {
@@ -200,7 +178,9 @@ function LoginForm() {
       setBusy("send");
       setProblem(null);
       setNoAccount(false);
-      const res = await authApi.requestPhoneOtp(phone);
+      const res = byEmail
+        ? await authApi.requestEmailOtp(emailTrim)
+        : await authApi.requestPhoneOtp(phone);
       if (!res.accountExists) {
         setNoAccount(true);
         return;
@@ -221,7 +201,7 @@ function LoginForm() {
     }
   };
 
-  const handlePhoneSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!otpSent) {
       await sendOtp();
@@ -235,7 +215,11 @@ function LoginForm() {
       setLoading(true);
       setBusy("verify");
       setProblem(null);
-      finishLogin(await authApi.verifyPhoneOtp(phone, otp));
+      finishLogin(
+        method === "email"
+          ? await authApi.verifyEmailOtp(email.trim(), otp)
+          : await authApi.verifyPhoneOtp(phone, otp),
+      );
     } catch (err: unknown) {
       setProblem({
         where: "server",
@@ -289,13 +273,86 @@ function LoginForm() {
   const phoneErr = fieldError("phone");
   const otpErr = fieldError("otp");
   const emailErr = fieldError("email");
-  const passwordErr = fieldError("password");
   const sendFailed = problem?.where === "server" && problem.retry && !otpSent;
 
-  const phoneForm = (
-    <form onSubmit={handlePhoneSubmit} noValidate className="lgn-fb">
+  const sendButton = (
+    <button type="submit" disabled={isLoading} className="lgn-btn">
+      {busy === "send" ? (
+        spinner("Sending OTP")
+      ) : sendFailed ? (
+        <>
+          <Ms n="refresh" />
+          Try again
+        </>
+      ) : (
+        <>
+          Send OTP
+          <Ms n="arrow_forward" />
+        </>
+      )}
+    </button>
+  );
+
+  const emailField = (
+    <>
+      <div>
+        <label htmlFor="email" className="lgn-fl">
+          Email address
+        </label>
+        <div
+          className={`lgn-field${emailErr ? " err" : ""}${busy === "send" ? " off" : ""}`}
+        >
+          <Ms n="mail" />
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={email}
+            disabled={isLoading}
+            aria-invalid={!!emailErr}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setNoAccount(false);
+              if (problem?.where === "email") setProblem(null);
+            }}
+          />
+        </div>
+        {emailErr ? (
+          fieldErrorEl(emailErr)
+        ) : (
+          !noAccount &&
+          !problem &&
+          !isLoading && (
+            <div className="lgn-fhelp">
+              <Ms n="info" />
+              We will email a 4 digit OTP to this address.
+            </div>
+          )
+        )}
+      </div>
+
+      {noAccount && (
+        <div className="lgn-alert warn" role="status">
+          <Ms n="info" />
+          <div>
+            <b>No account found for this email</b>
+            <Link href={signupHref}>Create an account</Link> in under a minute,
+            or try another email.
+          </div>
+        </div>
+      )}
+
+      {sendButton}
+    </>
+  );
+
+  const otpForm = (
+    <form onSubmit={handleSubmit} noValidate className="lgn-fb">
       {serverAlert}
-      {!otpSent ? (
+      {!otpSent && method === "email" ? (
+        emailField
+      ) : !otpSent ? (
         <>
           <div>
             <label htmlFor="phone" className="lgn-fl">
@@ -358,21 +415,7 @@ function LoginForm() {
             </div>
           )}
 
-          <button type="submit" disabled={isLoading} className="lgn-btn">
-            {busy === "send" ? (
-              spinner("Sending OTP")
-            ) : sendFailed ? (
-              <>
-                <Ms n="refresh" />
-                Try again
-              </>
-            ) : (
-              <>
-                Send OTP
-                <Ms n="arrow_forward" />
-              </>
-            )}
-          </button>
+          {sendButton}
         </>
       ) : (
         <>
@@ -449,81 +492,6 @@ function LoginForm() {
     </form>
   );
 
-  const emailForm = (
-    <form onSubmit={handleEmailLogin} noValidate className="lgn-fb">
-      {serverAlert}
-      <div>
-        <label htmlFor="email" className="lgn-fl">
-          Email address
-        </label>
-        <div className={`lgn-field${emailErr ? " err" : ""}`}>
-          <Ms n="mail" />
-          <input
-            id="email"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            value={email}
-            disabled={isLoading}
-            aria-invalid={!!emailErr}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (problem?.where === "email") setProblem(null);
-            }}
-          />
-        </div>
-        {fieldErrorEl(emailErr)}
-      </div>
-
-      <div>
-        <div className="lgn-fl">
-          <label htmlFor="password">Password</label>
-          <Link
-            href={`/forgot-password?redirect=${encodeURIComponent(redirectPath)}`}
-          >
-            Forgot password?
-          </Link>
-        </div>
-        <div className={`lgn-field${passwordErr ? " err" : ""}`}>
-          <Ms n="lock" />
-          <input
-            id="password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="current-password"
-            placeholder="Your password"
-            value={password}
-            disabled={isLoading}
-            aria-invalid={!!passwordErr}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (problem?.where === "password") setProblem(null);
-            }}
-          />
-          <button
-            type="button"
-            className="end"
-            onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
-          >
-            <Ms n={showPassword ? "visibility_off" : "visibility"} />
-          </button>
-        </div>
-        {fieldErrorEl(passwordErr)}
-      </div>
-
-      <button type="submit" disabled={isLoading} className="lgn-btn">
-        {busy === "email" ? (
-          spinner("Signing in")
-        ) : (
-          <>
-            Sign in
-            <Ms n="arrow_forward" />
-          </>
-        )}
-      </button>
-    </form>
-  );
-
   const helpLink = (className: string) => (
     <a
       className={className}
@@ -578,15 +546,16 @@ function LoginForm() {
         <div className="top">{helpLink("lgn-help")}</div>
         <div className="mid">
           <div className={`lgn-fm${busy === "send" ? " busy" : ""}`}>
-            {otpSent && method === "mobile" ? (
+            {otpSent ? (
               <>
                 <div className="eyebrow">Step 2 of 2</div>
                 <h2 className="t">Enter the OTP</h2>
                 <p className="s">
-                  We sent a 4 digit code to <b>{phoneShown}</b>.{" "}
+                  We sent a 4 digit code to{" "}
+                  <b>{method === "email" ? email.trim() : phoneShown}</b>.{" "}
                   <button type="button" onClick={changeNumber}>
                     <Ms n="edit" />
-                    Change number
+                    {method === "email" ? "Change email" : "Change number"}
                   </button>
                 </p>
               </>
@@ -620,7 +589,7 @@ function LoginForm() {
               </>
             )}
 
-            {method === "mobile" ? phoneForm : emailForm}
+            {otpForm}
 
             <div className="lgn-or">
               <i />
