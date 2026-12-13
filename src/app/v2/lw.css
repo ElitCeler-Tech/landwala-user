@@ -1,7 +1,7 @@
 /* Copied from the LandWalaa v2 design (source/lw.css). Kept in the 'components' cascade layer so Tailwind utilities still win on pages not yet rebuilt. */
 @layer components {
 /* LandWalaa web v2. Same system as the approved LIV look, in LandWalaa colours.
-   Manrope + Material Symbols Rounded. Navy only for the main button, selected state and dark bands.
+   Plus Jakarta Sans + Material Symbols Rounded. Navy only for the main button, selected state and dark bands.
    Orange is the brand accent: Post for Free, highlights, the logo. Grey icon boxes. No gradients, no side stripes. */
 
 :root {
@@ -29,7 +29,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: var(--font-manrope), Manrope, system-ui, sans-serif; background: var(--canvas); color: var(--ink); font-size: 14.5px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+body { font-family: var(--font-sans-app), "Plus Jakarta Sans", system-ui, sans-serif; background: var(--canvas); color: var(--ink); font-size: 14.5px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
 img { display: block; max-width: 100%; }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }

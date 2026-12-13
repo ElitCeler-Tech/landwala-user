@@ -17,7 +17,7 @@ html {
 }
 
 @theme inline {
-  --font-sans: var(--font-manrope), Manrope, system-ui, sans-serif;
+  --font-sans: var(--font-sans-app), "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
 .no-scrollbar::-webkit-scrollbar {
