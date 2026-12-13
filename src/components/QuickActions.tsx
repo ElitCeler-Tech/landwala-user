@@ -1,23 +1,30 @@
 import Link from "next/link";
 
-const ACTIONS = [
-  { href: "/loan-eligibility", tone: "cream", title: "Loan Eligibility", text: "Check your eligibility", art: "art-loan.png" },
-  { href: "/layouts", tone: "blue", title: "Layouts", text: "Check your layouts", art: "art-layouts.png" },
-  { href: "/legal-verification", tone: "mint", title: "Legal Verification", text: "Check your listings", art: "art-legal.png" },
-  { href: "/land-registration", tone: "lilac", title: "Land Registration", text: "Check your registration", art: "art-land.png" },
+const SERVICES = [
+  { href: "/land-protection", tone: "cream", title: "Land Protection", text: "Regular inspections, wherever you live", art: "art-protection.png" },
+  { href: "/legal-verification", tone: "mint", title: "Legal Verification", text: "Check the papers before you buy", art: "art-legal.png" },
+  { href: "/layouts", tone: "blue", title: "Layouts", text: "Approved ventures near you", art: "art-layouts.png" },
+  { href: "/loan-eligibility", tone: "lilac", title: "Loan Eligibility", text: "See what you can borrow", art: "art-loan.png" },
+  { href: "/land-registration", tone: "sand", title: "Land Registration", text: "Help with the registration", art: "art-land.png" },
 ];
 
-/** B2: Quick Actions tiles. */
+/** Our services: the old "Explore our Categories" and "Quick Actions" in one row. */
 export default function QuickActions({ id }: { id?: string }) {
   return (
     <section className="sec" id={id}>
-      <div className="sec-h"><h2 className="h2">Quick Actions</h2></div>
-      <div className="qa">
-        {ACTIONS.map((a) => (
-          <Link key={a.href} className={`bn-cat ${a.tone}`} href={a.href}>
-            <div className="tx"><div className="h3">{a.title}</div><p>{a.text}</p></div>
+      <div className="sec-h">
+        <div>
+          <h2 className="h2">Our services</h2>
+          <p className="sh">Everything around your land, in one place</p>
+        </div>
+      </div>
+      <div className="svc">
+        {SERVICES.map((a) => (
+          <Link key={a.href} className={`sv ${a.tone}`} href={a.href}>
+            <b>{a.title}</b>
+            <p>{a.text}</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="art" src={`/v2/${a.art}`} alt="" />
+            <img src={`/v2/${a.art}`} alt="" />
             <span className="go"><span className="ms">arrow_forward</span></span>
           </Link>
         ))}

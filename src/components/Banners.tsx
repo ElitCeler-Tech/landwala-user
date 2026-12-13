@@ -68,8 +68,8 @@ export default function Banners() {
 
   if (loading) {
     return (
-      <section className="hero-wrap" aria-hidden="true">
-        <div className="bn-hero sk" />
+      <section className="sec" aria-hidden="true">
+        <div className="banner sk" />
       </section>
     );
   }
@@ -88,104 +88,138 @@ export default function Banners() {
   };
 
   return (
-    <section className="hero-wrap">
+    <section className="sec">
       <div
-        className="bn-hero"
+        className="banner"
         onClick={() => href && router.push(href)}
         role={href ? "link" : undefined}
         aria-label={titleFor(banner)}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {img && <img key={img} src={img} alt="" />}
-        <div className="scrim" />
+        <div className="bn-tx">
+          <small>{isLayout ? "Layout" : "Plot"}</small>
+          <b>{titleFor(banner)}</b>
+          {price && <span>{price}</span>}
+        </div>
         {banners.length > 1 && (
-          <div className="ctl">
+          <span className="bn-nav">
             <button type="button" onClick={go(-1)} aria-label="Previous banner"><span className="ms">chevron_left</span></button>
             <button type="button" onClick={go(1)} aria-label="Next banner"><span className="ms">chevron_right</span></button>
-          </div>
+          </span>
         )}
-        <div className="in">
-          <div className="meta">
-            <span className="pill glass">
-              <span className="ms f">{isLayout ? "grid_view" : "landscape"}</span>
-              {isLayout ? "Layout" : "Plot"}
-            </span>
-            <div className="t">{titleFor(banner)}</div>
-            {price && <div className="p">{price}</div>}
-          </div>
-          <div className="side">
-            {href && (
-              <Link href={href} className="btn w l" onClick={(e) => e.stopPropagation()}>
-                Explore Now<span className="ms">arrow_forward</span>
-              </Link>
-            )}
-            {banners.length > 1 && (
-              <div className="row">
-                <span className="count">{index + 1} / {banners.length}</span>
-                <div className="dots">
-                  {banners.map((b, i) => (
-                    <i
-                      key={b.id}
-                      className={i === index ? "on" : ""}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setCurrent(i);
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+        {href && (
+          <Link href={href} className="bn-go" onClick={(e) => e.stopPropagation()}>
+            Explore Now<span className="ms">arrow_forward</span>
+          </Link>
+        )}
+        {banners.length > 1 && (
+          <span className="bn-dots">
+            {banners.map((b, i) => (
+              <i
+                key={b.id}
+                className={i === index ? "on" : ""}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCurrent(i);
+                }}
+              />
+            ))}
+          </span>
+        )}
       </div>
     </section>
   );
 }
 
-/** B3: Land Protection promo. */
+/** Land Protection promo: the dark one of the premium pair, with the "How Land Protection works" visual. */
 export function ProtectionPromo() {
   return (
     <section className="sec">
-      <div className="bn-promo dark">
-        <div className="tx">
-          <span className="pill glass" style={{ alignSelf: "flex-start" }}><span className="ms f">verified_user</span>Land Protection</span>
-          <div className="h1">Stay connected to your land, wherever you are</div>
-          <div className="list">
-            <div><span className="ms f">photo_camera</span>Geo tagged photo and video updates every 15 days</div>
-            <div><span className="ms f">fence</span>Boundary stone placement and survey alignment checks</div>
-            <div><span className="ms f">notifications_active</span>Encroachment alerts the moment something changes</div>
+      <div className="prm dark">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="bgp" src="/v2/home/cat_agriculture_land.jpg" alt="" />
+        <div className="pt">
+          <span className="pp glass"><span className="ms f">verified_user</span>Land Protection</span>
+          <h2 className="ph1">Stay connected to your land, wherever you are</h2>
+          <p className="ld">Our field team visits your plot, checks the boundary and sends you proof. No travel needed.</p>
+          <div className="fx">
+            <span><span className="ms f">photo_camera</span>Photos every 15 days</span>
+            <span><span className="ms f">fence</span>Boundary checks</span>
+            <span><span className="ms f">notifications_active</span>Instant alerts</span>
           </div>
-          <div className="row" style={{ flexWrap: "wrap" }}>
-            <Link className="btn o l" href="/land-protection">Protect my land</Link>
-            <Link className="btn t l" style={{ color: "#fff" }} href="/land-protection/videos"><span className="ms">play_circle</span>How it works</Link>
+          <div className="brow">
+            <Link className="pbtn" href="/land-protection">Protect my land<span className="ms">arrow_forward</span></Link>
+            <Link className="pbtn ghost" href="/land-protection/videos"><span className="ms">play_circle</span>How it works</Link>
           </div>
         </div>
-        <div className="pic">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1200&h=900&fit=crop" alt="" />
+        <div className="pu">
+          <div className="how3" aria-hidden="true">
+            <div className="how-h"><b>How Land Protection works</b><span>Your plot, from setup to report</span></div>
+            <div className="how-img">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/v2/art-protection.png" alt="" />
+              <span className="stn" style={{ left: "20%", top: "60%" }} />
+              <span className="stn" style={{ left: "77.5%", top: "60%" }} />
+              <span className="stn" style={{ left: "89%", top: "96%" }} />
+              <span className="stn" style={{ left: "10.5%", top: "96%" }} />
+              <span className="cal c1" style={{ left: "77.5%", top: "60%" }}><i>1</i>Boundary stones</span>
+              <span className="geo" style={{ left: "62%", top: "80%" }}><span className="ms f">photo_camera</span></span>
+              <span className="cal c3" style={{ left: "62%", top: "80%" }}><i>3</i>Geo tagged photo</span>
+            </div>
+            <div className="how-s">
+              <div><i>1</i><b>Survey and stones</b><small>We mark the boundary with stones on day one</small></div>
+              <div><i>2</i><b>Visit every 15 days</b><small>A field officer walks the boundary</small></div>
+              <div><i>3</i><b>Geo tagged proof</b><small>Photos and video with location and time</small></div>
+              <div><i>4</i><b>Report and alerts</b><small>On your phone, the same day</small></div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
-/** B3: Post for Free promo. */
+/** Post for Free promo: the light one of the premium pair, with a sample listing preview. */
 export function PostPromo() {
   return (
     <section className="sec">
-      <div className="bn-promo cream">
-        <div className="tx">
-          <span className="pill orange" style={{ alignSelf: "flex-start" }}><span className="ms f">sell</span>Post for Free</span>
-          <div className="h1">Selling a plot? List it for free.</div>
-          <p className="lead">Add photos, size and price. Our team reviews it before it goes live.</p>
-          <div className="row">
-            <Link className="btn p l" href="/list-property"><span className="ms">add_circle</span>Post your property</Link>
+      <div className="prm light">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="bgp" src="/v2/home/cat_open_plots.jpg" alt="" />
+        <div className="pt">
+          <span className="pp org"><span className="ms f">sell</span>Post for Free</span>
+          <h2 className="ph1">Selling a plot? List it for free.</h2>
+          <p className="ld">Reach buyers across Telangana. No brokerage, no listing fee.</p>
+          <div className="fx">
+            <span><i>1</i>Add photos, size and price</span>
+            <span><i>2</i>We check the papers</span>
+            <span><i>3</i>Buyers call you directly</span>
+          </div>
+          <div className="brow">
+            <Link className="pbtn n" href="/list-property"><span className="ms">add_circle</span>Post your property</Link>
+            <span className="free"><span className="ms f">verified</span>100% free</span>
           </div>
         </div>
-        <div className="pic" style={{ background: "#D7F2E2" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/v2/art-sell.png" alt="" style={{ objectFit: "contain", objectPosition: "bottom" }} />
+        <div className="pu">
+          <div className="lst" aria-hidden="true">
+            <div className="li">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/v2/home/l_kollur.jpg" alt="" />
+              <span className="lv"><i />Live</span>
+            </div>
+            <div className="lb">
+              <b>Your plot, Kollur</b>
+              <small><span className="ms">location_on</span>Kollur, Hyderabad</small>
+              <div className="tg"><span>400 Sq. Yards</span><span>Open Plots</span></div>
+              <div className="pr2">₹ 40 L to 60 L</div>
+            </div>
+            <div className="tl">
+              <span className="ok"><span className="ms f">check_circle</span>Details added</span>
+              <span className="ok"><span className="ms f">check_circle</span>Papers checked</span>
+              <span className="ok"><span className="ms f">check_circle</span>Live for buyers</span>
+            </div>
+          </div>
         </div>
       </div>
     </section>

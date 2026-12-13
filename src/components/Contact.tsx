@@ -9,22 +9,34 @@ const EMPTY: ContactUsData = { title: "", description: "", phone: "", location: 
 
 const inputStyle: React.CSSProperties = { width: "100%", outline: 0, font: "inherit", color: "var(--ink)" };
 
-/** B4: WhatsApp help strip (app: whatsapp_support_banner.dart). */
+/** Need help: WhatsApp chat preview (an illustration) and the real chat and call links. */
 export function WhatsAppHelp() {
   return (
-    <section className="sec">
-      <div className="card pad wa" style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-        <span className="ibox" style={{ background: "#E7F7EE", color: "#1FAF5A" }}><WhatsAppIcon size={22} /></span>
-        <div style={{ flex: 1, minWidth: 220 }}>
-          <div className="h4">Need help? Chat with us on WhatsApp</div>
-          <div className="muted small">WhatsApp {WHATSAPP_NUMBER} · Call {CALL_NUMBER}</div>
+    <div className="help2">
+      <div className="chat" aria-hidden="true">
+        <div className="ch-h">
+          <span className="av"><WhatsAppIcon size={20} /></span>
+          <div><b>Landwalaa Plot Experts</b><small>WhatsApp · {WHATSAPP_NUMBER}</small></div>
         </div>
-        <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
-          <a className="btn g" href={CALL_URL}><span className="ms f">call</span>Call us</a>
-          <a className="btn wa" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={18} />Chat now</a>
+        <div className="bub me">Is the Shadnagar plot HMDA approved?<span className="tm">10:42</span></div>
+        <div className="bub them">Yes. We checked the HMDA papers and the title. Want to book a site visit this weekend?<span className="tm">10:44</span></div>
+      </div>
+      <div className="hb">
+        <span className="kick2"><span className="ms f">support_agent</span>Free expert help</span>
+        <h2 className="hh2">Need help choosing a plot?</h2>
+        <p>Ask about prices, approvals and papers, or book a site visit.</p>
+        <div className="tops">
+          <span><span className="ms">payments</span>Fair price</span>
+          <span><span className="ms">verified</span>Approvals</span>
+          <span><span className="ms">description</span>Papers</span>
+          <span><span className="ms">directions_car</span>Site visit</span>
+        </div>
+        <div className="brow">
+          <a className="sb w" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={18} />Chat on WhatsApp</a>
+          <a className="sb l" href={CALL_URL}><span className="ms" style={{ fontSize: 18 }}>call</span>{CALL_NUMBER}</a>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 

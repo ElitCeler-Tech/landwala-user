@@ -5,15 +5,46 @@
  * backend's FILTER_OPTION_GROUPS.
  */
 
+/**
+ * Values sent to the API as propertyType. They must match what listings store
+ * in `category` (and the admin's GET /filter-options property_type group), so
+ * "Farmhouse" and "Agriculture Land", not the older "Farm House" and
+ * "Agriculture Lands" that matched no listing. Show them with propertyTypeLabel.
+ */
 export const FALLBACK_PROPERTY_TYPES = [
   "Open Plots",
   "Residential House",
   "Apartments",
   "Villas",
-  "Farm House",
-  "Agriculture Lands",
+  "Farmhouse",
+  "Agriculture Land",
   "Farmlands",
 ];
+
+/** Old or alternate spellings mapped to the value listings are saved with. */
+const PROPERTY_TYPE_ALIASES: Record<string, string> = {
+  "farm house": "Farmhouse",
+  "farmhouse": "Farmhouse",
+  "agriculture lands": "Agriculture Land",
+  "agriculture land": "Agriculture Land",
+  "agricultural land": "Agriculture Land",
+};
+
+/** The API value for a property type, whatever spelling it arrived in. */
+export function propertyTypeValue(type: string): string {
+  return PROPERTY_TYPE_ALIASES[type.trim().toLowerCase()] ?? type;
+}
+
+/** Display labels where the stored value reads badly ("Farmhouse" shows as "Farm House"). */
+const PROPERTY_TYPE_LABELS: Record<string, string> = {
+  Farmhouse: "Farm House",
+};
+
+export function propertyTypeLabel(type: string): string {
+  const value = propertyTypeValue(type);
+  return PROPERTY_TYPE_LABELS[value] ?? value;
+}
+
 
 export const FALLBACK_FACINGS = [
   "East",
@@ -104,6 +135,12 @@ export const FALLBACK_PRICE_RANGE_BOUNDS: Record<string, PriceBounds> = {
   "Above ₹5 Cr": { minPrice: 50000000, maxPrice: null },
 };
 
+/** Bounds of a fallback price range, or the given numbers if it is missing. */
+function fallbackBounds(range: string, min: number, max: number): PriceBounds {
+  const b = FALLBACK_PRICE_RANGE_BOUNDS[range];
+  return b ? { minPrice: b.minPrice, maxPrice: b.maxPrice } : { minPrice: min, maxPrice: max };
+}
+
 /** Plot size list depends on the selected property type, as in the app. */
 export function plotSizesForType(
   type: string,
@@ -116,10 +153,23 @@ export function plotSizesForType(
     villas: string[];
   },
 ): string[] {
-  if (type === "Agriculture Lands") return lists.agri;
-  if (type === "Farmlands" || type === "Farm House") return lists.farm;
+  const value = propertyTypeValue(type);
+  if (value === "Agriculture Land") return lists.agri;
+  if (value === "Farmlands" || value === "Farmhouse") return lists.farm;
   if (type === "Residential House") return lists.residential;
   if (type === "Apartments") return lists.apartments;
   if (type === "Villas") return lists.villas;
   return lists.default;
 }
+
+/**
+ * Home "Find property in your budget" tabs. Bounds are in rupees, the same
+ * units as FALLBACK_PRICE_RANGE_BOUNDS and GET /properties minPrice/maxPrice.
+ */
+export const HOME_BUDGETS: { key: string; tag: string; label: string; minPrice: number | null; maxPrice: number | null }[] = [
+  { key: "u20", tag: "STARTER", label: "Under ₹ 20 L", minPrice: null, maxPrice: 2000000 },
+  { key: "20-50", tag: "VALUE", label: "₹ 20 L to 50 L", minPrice: 2000000, maxPrice: 5000000 },
+  { key: "50-1", tag: "FAMILY", label: "₹ 50 L to 1 Cr", ...fallbackBounds("₹50 Lakh - 1 Cr", 5000000, 10000000) },
+  { key: "1-3", tag: "PREMIUM", label: "₹ 1 Cr to 3 Cr", minPrice: 10000000, maxPrice: 30000000 },
+  { key: "3+", tag: "LUXURY", label: "Above ₹ 3 Cr", minPrice: 30000000, maxPrice: null },
+];

@@ -1,21 +1,18 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useAuthStore } from "@/store/authStore";
-import { displayName, useMounted } from "@/components/Header";
+import { useMounted } from "@/components/Header";
 import { DEFAULT_PLACE, Place, useHomeLocation } from "@/components/home/homeLocation";
 import LocationModal from "@/components/home/LocationModal";
 
-/** Home greeting and location pill (app: Hello name, LocationShower). */
+/** Top row of the home search card: headline and the location pill (app: LocationShower). */
 export default function Hero() {
-  const { isAuthenticated, user } = useAuthStore();
   const mounted = useMounted();
   const storedPlace = useHomeLocation((s) => s.place);
   const setPlace = useHomeLocation((s) => s.setPlace);
   const [open, setOpen] = useState(false);
 
   const place = mounted ? storedPlace : DEFAULT_PLACE;
-  const first = mounted && isAuthenticated ? displayName(user).split(/\s+/)[0] : "";
 
   const close = useCallback(() => setOpen(false), []);
   const pick = (p: Place) => {
@@ -25,15 +22,15 @@ export default function Hero() {
 
   return (
     <>
-      <div className="hi">
+      <div className="hrow">
         <div>
-          <div className="h1">{first ? `Hello ${first}` : "Hello there"}</div>
-          <div className="muted" style={{ marginTop: 4 }}>Find plots, layouts and farm land near you</div>
+          <h1 className="h3t">Find plots, homes and <em>farm land</em> <br />you can trust</h1>
+          <p className="sh">Verified listings with papers checked by Landwalaa</p>
         </div>
         <button type="button" className="loc" onClick={() => setOpen(true)} aria-label="Change location">
           <span className="ms f">location_on</span>
           {place.name}, {place.region}
-          <span className="ms" style={{ color: "var(--ink-2)", fontSize: 18 }}>expand_more</span>
+          <span className="ms" style={{ fontSize: 18, color: "#fff" }}>expand_more</span>
         </button>
       </div>
       {open && <LocationModal onPick={pick} onClose={close} />}

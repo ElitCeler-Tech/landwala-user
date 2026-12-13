@@ -4,8 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { ROUTES, sectionFor, useMounted } from "@/components/Header";
-import { AppleIcon, GooglePlayIcon, WhatsAppIcon } from "@/components/v2/BrandIcons";
-import { APP_STORE_URL, CALL_NUMBER, CALL_URL, PLAY_STORE_URL, WHATSAPP_NUMBER, WHATSAPP_URL } from "@/components/home/links";
+import { WhatsAppIcon } from "@/components/v2/BrandIcons";
+import { CALL_NUMBER, CALL_URL, WHATSAPP_NUMBER, WHATSAPP_URL } from "@/components/home/links";
+import PostFab from "@/components/home/PostFab";
 
 const Ms = ({ n, f }: { n: string; f?: boolean }) => (
   <span className={f ? "ms f" : "ms"}>{n}</span>
@@ -21,21 +22,19 @@ export default function Footer() {
 
   return (
     <>
-      <footer className="ft">
+      <PostFab hidden={["/list-property", "/login", "/signup", "/forgot-password", "/payment"].some((x) => pathname.startsWith(x))} docked={signedIn} />
+      <footer className="ft v3">
         <div className="wrap">
           <div className="ft-grid">
             <div className="ft-brand">
-              <span className="lt">
+              <Link className="flogo" href={ROUTES.home} aria-label="LandWalaa home">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/v2/logo.png" alt="LandWalaa" />
-              </span>
-              <p style={{ marginTop: 16, fontSize: 14, maxWidth: 320 }}>
+                <span className="fm"><img src="/v2/logo_mark.png" alt="" /></span>
+                <b>Land<em>Walaa</em></b>
+              </Link>
+              <p>
                 Buy, sell and protect land with verified listings, legal verification and on ground inspections across Telangana.
               </p>
-              <div className="stores">
-                <a href={PLAY_STORE_URL} aria-label="Get it on Google Play"><GooglePlayIcon /><span>GET IT ON<b>Google Play</b></span></a>
-                <a href={APP_STORE_URL} aria-label="Download on the App Store"><AppleIcon /><span>Download on the<b>App Store</b></span></a>
-              </div>
             </div>
             <div>
               <h5>Explore</h5>
@@ -66,10 +65,10 @@ export default function Footer() {
             </div>
             <div>
               <h5>Contact</h5>
-              <ul>
-                <li><span className="ci call"><Ms n="call" f /></span><a href={CALL_URL}>{CALL_NUMBER}</a></li>
-                <li><span className="ci wa"><WhatsAppIcon size={15} /></span><a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">{WHATSAPP_NUMBER} (WhatsApp)</a></li>
-                <li><span className="ci"><Ms n="location_on" f /></span>Hyderabad, Telangana</li>
+              <ul className="fc">
+                <li><span className="ci"><Ms n="call" /></span><a href={CALL_URL}>{CALL_NUMBER}</a></li>
+                <li><span className="ci"><WhatsAppIcon size={16} /></span><a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${WHATSAPP_NUMBER}`}>{WHATSAPP_NUMBER}</a></li>
+                <li><span className="ci"><Ms n="location_on" /></span>Hyderabad, Telangana</li>
               </ul>
             </div>
           </div>

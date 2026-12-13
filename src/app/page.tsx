@@ -8,29 +8,36 @@ import QuickActions from "@/components/QuickActions";
 import { WhatsAppHelp } from "@/components/Contact";
 import DownloadApp from "@/components/DownloadApp";
 import Footer from "@/components/Footer";
+import BudgetSection from "@/components/home/BudgetSection";
+import Localities from "@/components/home/Localities";
 
-/** Home (design: source/home.html, app: dashboard_view.dart). */
+/** Home (design: Landwalaa homepage final.html). */
 export default function Home() {
   return (
     <>
       <Header />
       <main className="wrap lw-home">
-        {/* greeting, location, search (app: Hello name, LocationShower, search pill) */}
-        <Hero />
-        <SearchSection />
+        {/* navy search card: headline, location, the five way switch, search, popular searches */}
+        <SearchSection>
+          <Hero />
+        </SearchSection>
 
-        {/* B1 admin banner carousel: one slide = one property or layout banner */}
-        <Banners />
-
+        {/* picture cards with live counts per property type */}
         <Categories id="categories" />
 
-        <PropertiesSection id="properties" title="Explore Nearby Properties" variant="nearby" limit={20} />
+        {/* admin banner carousel: one slide = one property or layout banner */}
+        <Banners />
 
-        <QuickActions id="quick-actions" />
+        <PropertiesSection id="properties" title="Explore Nearby Properties" variant="nearby" limit={20} viewAllHref="/explore-plot" />
+
+        <BudgetSection />
+
+        <Localities />
+
+        <QuickActions id="services" />
 
         <PropertiesSection title="Latest Listings" variant="latest" />
 
-        {/* B3 Land Protection promo */}
         <ProtectionPromo />
 
         {/* activity rails, each hides itself when empty (app: PropertySectionSlider) */}
@@ -50,20 +57,15 @@ export default function Home() {
           pill={{ icon: "visibility", label: "Most Viewed", tone: "soft" }}
         />
 
-        {/* B3 Post for Free promo */}
         <PostPromo />
 
-        <PropertiesSection
-          title="Recently Viewed"
-          variant="recently-viewed"
-          showViewAll={false}
-          pill={{ icon: "history", label: "Recently Viewed", tone: "grey" }}
-        />
-
-        {/* WhatsApp support (app: whatsapp_support_banner.dart) */}
-        <WhatsAppHelp />
-
-        <DownloadApp />
+        {/* Need help (WhatsApp) and Get the app, side by side */}
+        <section className="sec" id="get-app">
+          <div className="duo">
+            <WhatsAppHelp />
+            <DownloadApp />
+          </div>
+        </section>
       </main>
       <Footer />
     </>

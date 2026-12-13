@@ -5,6 +5,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { notificationsApi } from "@/lib/api";
+import BuyMenu from "@/components/home/BuyMenu";
+import { WhatsAppIcon } from "@/components/v2/BrandIcons";
+import { CALL_NUMBER, CALL_URL, WHATSAPP_URL } from "@/components/home/links";
 
 /** Site routes for the v2 header, footer and dock. */
 export const ROUTES = {
@@ -13,6 +16,7 @@ export const ROUTES = {
   sell: "/sell-property",
   post: "/list-property",
   protect: "/land-protection",
+  layouts: "/layouts",
   wishlist: "/wishlist",
   notifications: "/notifications",
   profile: "/profile",
@@ -28,7 +32,7 @@ export const SERVICES: [string, string, string, string][] = [
   ["/land-pricing", "sell", "Land Pricing", "Land Protection plan pricing"],
 ];
 
-type Section = "home" | "buy" | "sell" | "protect" | "services" | "wishlist" | "profile" | "";
+type Section = "home" | "buy" | "sell" | "layouts" | "protect" | "services" | "wishlist" | "profile" | "";
 
 /** Which nav item a path belongs to (the design's data-page). */
 export function sectionFor(path: string): Section {
@@ -37,7 +41,8 @@ export function sectionFor(path: string): Section {
   if (p(["/explore-plot", "/explore-results", "/property-details", "/latest-listings"])) return "buy";
   if (p(["/sell-property", "/list-property", "/my-listings"])) return "sell";
   if (p(["/land-protection", "/land-protection-quote", "/quote-success"])) return "protect";
-  if (p(["/legal-verification", "/land-registration", "/land-registration-form", "/loan-eligibility", "/check-loan-eligibility", "/layouts", "/land-pricing"])) return "services";
+  if (p(["/layouts"])) return "layouts";
+  if (p(["/legal-verification", "/land-registration", "/land-registration-form", "/loan-eligibility", "/check-loan-eligibility", "/land-pricing"])) return "services";
   if (p(["/wishlist"])) return "wishlist";
   if (p(["/profile", "/settings", "/my-reports"])) return "profile";
   return "";
@@ -74,6 +79,7 @@ export default function Header() {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [buyWanted, setBuyWanted] = useState(false);
 
   const signedIn = mounted && isAuthenticated;
   const page = sectionFor(pathname);
@@ -121,20 +127,39 @@ export default function Header() {
 
   return (
     <>
-      <header className="hd">
+      <div className="util">
+        <div className="wrap">
+          <span className="u"><Ms n="verified" f />Verified listings across Telangana</span>
+          <a className="u" href={CALL_URL}><Ms n="call" />{CALL_NUMBER}</a>
+          <a className="u" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer"><span className="wa"><WhatsAppIcon size={17} /></span>WhatsApp us</a>
+          <span className="sp" />
+          <Link className="u" href="/faqs"><Ms n="help" />FAQs</Link>
+          <Link className="u" href="/#get-app"><Ms n="smartphone" />Get the app</Link>
+        </div>
+      </div>
+      <header className="hd v3">
         <div className="wrap">
           <Link className="logo" href={ROUTES.home} aria-label="LandWalaa home">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/v2/logo.png" alt="LandWalaa" />
           </Link>
           <nav className="nav">
-            <Link href={ROUTES.home} className={on("home")}>Home</Link>
-            <Link href={ROUTES.buy} className={on("buy")}>Buy Plots</Link>
+            <div
+              className="dd buymenu"
+              onMouseEnter={() => setBuyWanted(true)}
+              onFocus={() => setBuyWanted(true)}
+            >
+              <Link href={ROUTES.buy} className={on("buy")}>
+                Buy<Ms n="expand_more" />
+              </Link>
+              <BuyMenu active={buyWanted} />
+            </div>
             <Link href={ROUTES.sell} className={on("sell")}>Sell</Link>
+            <Link href={ROUTES.layouts} className={on("layouts")}>Layouts</Link>
             <Link href={ROUTES.protect} className={on("protect")}>Land Protection</Link>
             <div className="dd">
               <span className={on("services")} tabIndex={0}>
-                Services <Ms n="expand_more" />
+                Services<Ms n="expand_more" />
               </span>
               <div className="dd-m">
                 {SERVICES.map((s) => (
@@ -147,20 +172,14 @@ export default function Header() {
             </div>
           </nav>
           <div className="right">
+            <Link className="ib hide-m" href={ROUTES.wishlist} aria-label="Saved" title="Saved">
+              <Ms n="favorite" />
+            </Link>
             {signedIn ? (
               <>
-                <Link className="ib hide-m" href={ROUTES.buy} aria-label="Search">
-                  <Ms n="search" />
-                </Link>
-                <Link className="ib hide-m" href={ROUTES.wishlist} aria-label="Wishlist">
-                  <Ms n="favorite" />
-                </Link>
                 <Link className="ib" href={ROUTES.notifications} aria-label="Notifications">
                   <Ms n="notifications" />
                   {unread > 0 && <span className="b">{unread > 99 ? "99+" : unread}</span>}
-                </Link>
-                <Link className="post hide-m" href={ROUTES.post}>
-                  <Ms n="add_circle" />Post for Free
                 </Link>
                 <div className="dd acct hide-m">
                   <Link className="me" href={ROUTES.profile}>
@@ -184,13 +203,11 @@ export default function Header() {
                 </div>
               </>
             ) : (
-              <>
-                <Link className="post hide-m" href={ROUTES.post}>
-                  <Ms n="add_circle" />Post for Free
-                </Link>
-                <Link className="btn g s hide-m" href={ROUTES.login}>Log in</Link>
-                <Link className="btn p s" href={ROUTES.signup}>Create account</Link>
-              </>
+              <span className="login hide-m">
+                <Ms n="account_circle" />
+                <Link href={ROUTES.login}>Log in</Link>
+                <span className="su"><em>/</em><Link href={ROUTES.signup}>Sign up</Link></span>
+              </span>
             )}
             <button
               type="button"
@@ -229,13 +246,15 @@ export default function Header() {
               )}
               <div className="menu">
                 <Link href={ROUTES.home} className={on("home")} onClick={close}><span className="ibox"><Ms n="home" /></span>Home</Link>
-                <Link href={ROUTES.buy} className={on("buy")} onClick={close}><span className="ibox"><Ms n="travel_explore" /></span>Buy Plots</Link>
+                <Link href={ROUTES.buy} className={on("buy")} onClick={close}><span className="ibox"><Ms n="search" /></span>Buy</Link>
                 <Link href={ROUTES.sell} className={on("sell")} onClick={close}><span className="ibox"><Ms n="sell" /></span>Sell</Link>
-                <Link href={ROUTES.protect} className={on("protect")} onClick={close}><span className="ibox"><Ms n="verified_user" /></span>Land Protection</Link>
+                <Link href={ROUTES.layouts} className={on("layouts")} onClick={close}><span className="ibox"><Ms n="holiday_village" /></span>Layouts</Link>
+                <Link href={ROUTES.protect} className={on("protect")} onClick={close}><span className="ibox"><Ms n="shield" /></span>Land Protection</Link>
+                <Link href={ROUTES.wishlist} className={on("wishlist")} onClick={close}><span className="ibox"><Ms n="favorite" /></span>Saved</Link>
               </div>
               <div className="lbl mlabel">Services</div>
               <div className="menu">
-                {SERVICES.map((s) => (
+                {SERVICES.filter((s) => s[0] !== ROUTES.layouts).map((s) => (
                   <Link key={s[0]} href={s[0]} onClick={close} className={pathname.startsWith(s[0]) ? "on" : ""}>
                     <span className="ibox"><Ms n={s[1]} /></span>
                     <span><b style={{ display: "block" }}>{s[2]}</b><span className="faint small" style={{ fontWeight: 500 }}>{s[3]}</span></span>
@@ -247,7 +266,6 @@ export default function Header() {
                   <div className="lbl mlabel">Account</div>
                   <div className="menu">
                     <Link href="/my-listings" onClick={close}><span className="ibox"><Ms n="inventory_2" /></span>My Submissions</Link>
-                    <Link href={ROUTES.wishlist} onClick={close}><span className="ibox"><Ms n="favorite" /></span>Wishlist</Link>
                     <Link href={ROUTES.notifications} onClick={close}><span className="ibox"><Ms n="notifications" /></span>Notifications{unread > 0 && <span className="pill red end">{unread}</span>}</Link>
                     <Link href="/settings" onClick={close}><span className="ibox"><Ms n="settings" /></span>Settings</Link>
                   </div>
@@ -258,12 +276,13 @@ export default function Header() {
               {signedIn ? (
                 <>
                   <button type="button" className="btn g" onClick={handleLogout}><Ms n="logout" />Log out</button>
-                  <Link className="btn o" href={ROUTES.post} onClick={close}><Ms n="add_circle" />Post for Free</Link>
+                  <Link className="btn o" href={ROUTES.post} onClick={close}><Ms n="add_circle" />Post property</Link>
                 </>
               ) : (
                 <>
                   <Link className="btn g" href={ROUTES.login} onClick={close}>Log in</Link>
-                  <Link className="btn p" href={ROUTES.signup} onClick={close}>Create account</Link>
+                  <Link className="btn p" href={ROUTES.signup} onClick={close}>Sign up</Link>
+                  <Link className="btn o" href={ROUTES.post} onClick={close}><Ms n="add_circle" />Post property</Link>
                 </>
               )}
             </div>

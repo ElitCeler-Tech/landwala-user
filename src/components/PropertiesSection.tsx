@@ -114,13 +114,13 @@ export default function PropertiesSection({
         {pill || sub ? (
           <div>
             {pill && (
-              <span className={`pill ${pill.tone}`} style={{ marginBottom: 8 }}>
+              <span className={`pill kick ${pill.tone}`}>
                 <span className={pill.filled ? "ms f" : "ms"}>{pill.icon}</span>
                 {pill.label}
               </span>
             )}
             <h2 className="h2">{title}</h2>
-            {sub && <div className="muted" style={{ marginTop: 2 }}>{sub}</div>}
+            {sub && <p className="sh">{sub}</p>}
           </div>
         ) : (
           <h2 className="h2">{title}</h2>

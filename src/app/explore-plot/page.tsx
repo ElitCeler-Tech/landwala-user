@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, Search, SlidersHorizontal, X } from "lucide-react";
 import Header from "@/components/Header";
@@ -22,7 +22,12 @@ import {
   FALLBACK_PROPERTY_TYPES,
   PriceBounds,
   plotSizesForType,
+  propertyTypeLabel,
+  propertyTypeValue,
 } from "@/lib/buyFilters";
+
+/** Chip value for "every property type" (no propertyType sent). */
+const ALL_TYPES = "";
 
 export default function BuyPropertyPage() {
   // Filter option lists, replaced in place once GET /filter-options resolves.
@@ -48,6 +53,39 @@ export default function BuyPropertyPage() {
   const [selectedPlotSize, setSelectedPlotSize] = useState<string | null>(null);
   const [selectedPrice, setSelectedPrice] = useState<string | null>(null);
   const [searchText, setSearchText] = useState("");
+  // Budget from a home page link (?minPrice=&maxPrice=), used until a price chip is picked.
+  const [urlBounds, setUrlBounds] = useState<PriceBounds | null>(null);
+  const [paramsRead, setParamsRead] = useState(false);
+  const fetchSeq = useRef(0);
+
+  // Links from the home page and header menu: ?type=Villas&q=Uppal&minPrice=..&maxPrice=..
+  useEffect(() => {
+    let cancelled = false;
+    const readParams = async () => {
+    const sp = new URLSearchParams(window.location.search);
+    const type = sp.get("type");
+    const q = sp.get("q");
+    const num = (k: string) => {
+      const v = sp.get(k);
+      const n = v == null || v === "" ? NaN : Number(v);
+      return isFinite(n) ? n : null;
+    };
+    const minPrice = num("minPrice");
+    const maxPrice = num("maxPrice");
+    // A search or budget link without a type looks across every type.
+    if (type) setSelectedType(propertyTypeValue(type));
+    else if (q || minPrice != null || maxPrice != null) setSelectedType(ALL_TYPES);
+    if (q) setSearchText(q);
+    if (minPrice != null || maxPrice != null) setUrlBounds({ minPrice, maxPrice });
+    setParamsRead(true);
+    };
+    Promise.resolve().then(() => {
+      if (!cancelled) readParams();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
@@ -85,7 +123,7 @@ export default function BuyPropertyPage() {
         if (types.length) {
           setPropertyTypes(types);
           setSelectedType((current) =>
-            types.includes(current) ? current : types[0],
+            current === ALL_TYPES || types.includes(current) ? current : types[0],
           );
         }
         if (facingValues.length) setFacings(facingValues);
@@ -133,15 +171,17 @@ export default function BuyPropertyPage() {
 
   const fetchProperties = useCallback(async () => {
     setLoading(true);
+    // Wait for the URL filters so the first request already has them.
+    if (!paramsRead) return;
     try {
       const params: Parameters<typeof propertiesApi.getProperties>[0] = {
         page: 1,
         limit: 50,
-        propertyType: selectedType,
       };
+      if (selectedType !== ALL_TYPES) params.propertyType = selectedType;
 
-      if (selectedPrice) {
-        const bounds = priceBounds[selectedPrice];
+      const bounds = selectedPrice ? priceBounds[selectedPrice] : urlBounds;
+      if (bounds) {
         if (bounds?.minPrice != null) params.minPrice = bounds.minPrice;
         if (bounds?.maxPrice != null) params.maxPrice = bounds.maxPrice;
       }
@@ -152,12 +192,14 @@ export default function BuyPropertyPage() {
       const freeText = searchText.trim() || selectedBhk;
       if (freeText) params.search = freeText;
 
+      const mine = ++fetchSeq.current;
       const response = await propertiesApi.getProperties(params);
+      if (mine !== fetchSeq.current) return;
       setProperties(response.data ?? []);
+      setLoading(false);
     } catch (err) {
       console.error("Error fetching properties:", err);
       setProperties([]);
-    } finally {
       setLoading(false);
     }
   }, [
@@ -168,10 +210,18 @@ export default function BuyPropertyPage() {
     selectedBhk,
     searchText,
     priceBounds,
+    urlBounds,
+    paramsRead,
   ]);
 
   useEffect(() => {
-    fetchProperties();
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) fetchProperties();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fetchProperties]);
 
   const clearFilters = () => {
@@ -179,6 +229,7 @@ export default function BuyPropertyPage() {
     setSelectedBhk(null);
     setSelectedPlotSize(null);
     setSelectedPrice(null);
+    setUrlBounds(null);
     setSearchText("");
   };
 
@@ -186,7 +237,7 @@ export default function BuyPropertyPage() {
     (selectedFacings.length ? 1 : 0) +
     (selectedBhk ? 1 : 0) +
     (selectedPlotSize ? 1 : 0) +
-    (selectedPrice ? 1 : 0);
+    (selectedPrice || urlBounds ? 1 : 0);
 
   const toggleFacing = (facing: string) =>
     setSelectedFacings((current) =>
@@ -201,7 +252,10 @@ export default function BuyPropertyPage() {
         label="Price range"
         options={priceRanges}
         selected={selectedPrice}
-        onSelect={(v) => setSelectedPrice(v === selectedPrice ? null : v)}
+        onSelect={(v) => {
+          setUrlBounds(null);
+          setSelectedPrice(v === selectedPrice ? null : v);
+        }}
       />
       <FilterGroup
         label="Plot size"
@@ -283,7 +337,7 @@ export default function BuyPropertyPage() {
 
         {/* Property type chips */}
         <div className="-mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto pb-2 mb-4">
-          {propertyTypes.map((type) => (
+          {[ALL_TYPES, ...propertyTypes].map((type) => (
             <button
               key={type}
               type="button"
@@ -298,7 +352,7 @@ export default function BuyPropertyPage() {
                   : "bg-white text-gray-700 border-gray-200 hover:border-[#1d2567]"
               }`}
             >
-              {type}
+              {type === ALL_TYPES ? "All types" : propertyTypeLabel(type)}
             </button>
           ))}
         </div>

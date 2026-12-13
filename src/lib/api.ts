@@ -1015,6 +1015,8 @@ export interface Property {
   overviewFields: PropertyOverviewField[];
   isActive: boolean;
   isFeatured: boolean;
+  /** Property type the listing was saved with ("Open Plots", "Farmhouse", ...). */
+  category?: string | null;
   createdAt: string;
   updatedAt: string;
 }
