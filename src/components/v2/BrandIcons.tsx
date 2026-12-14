@@ -61,8 +61,8 @@ export function FacebookIcon({ size = 34, className }: P) {
 export function YouTubeIcon({ size = 34, className }: P) {
   return (
     <svg className={className} width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
-      <rect x="1" y="8" width="46" height="32" rx="9" fill="#FF0000" />
-      <path fill="#fff" d="M19.5 16.5v15l13-7.5z" />
+      <rect width="48" height="48" rx="12" fill="#FF0000" />
+      <path fill="#fff" d="M18.5 14.5v19l16-9.5z" />
     </svg>
   );
 }
