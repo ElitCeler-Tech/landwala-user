@@ -38,7 +38,9 @@ export default function Footer() {
               <div className="ft-social">
                 <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="LandWalaa on Instagram"><InstagramIcon /></a>
                 <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" aria-label="LandWalaa on Facebook"><FacebookIcon /></a>
-                <a href={TWITTER_URL} target="_blank" rel="noopener noreferrer" aria-label="LandWalaa on Twitter"><TwitterXIcon /></a>
+                {TWITTER_URL && (
+                  <a href={TWITTER_URL} target="_blank" rel="noopener noreferrer" aria-label="LandWalaa on Twitter"><TwitterXIcon /></a>
+                )}
               </div>
             </div>
             <div>

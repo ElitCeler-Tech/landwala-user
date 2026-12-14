@@ -9,5 +9,5 @@ export const CALL_URL = "tel:+919948593666";
 /** Official social pages, same links the Partner app uses. */
 export const INSTAGRAM_URL = "https://www.instagram.com/landwalaa";
 export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61586175607525";
-/** No Twitter/X handle on record yet: set it here and the footer icon links to it. */
-export const TWITTER_URL = "https://x.com/landwalaa";
+/** No Twitter/X account yet. Put its link here and the footer shows the icon. */
+export const TWITTER_URL = "";
