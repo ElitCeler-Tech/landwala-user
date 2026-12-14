@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { ROUTES, sectionFor, useMounted } from "@/components/Header";
-import { FacebookIcon, InstagramIcon, TwitterXIcon, WhatsAppIcon } from "@/components/v2/BrandIcons";
-import { CALL_NUMBER, CALL_URL, FACEBOOK_URL, INSTAGRAM_URL, TWITTER_URL, WHATSAPP_NUMBER, WHATSAPP_URL } from "@/components/home/links";
+import { FacebookIcon, InstagramIcon, TwitterXIcon, WhatsAppIcon, YouTubeIcon } from "@/components/v2/BrandIcons";
+import { CALL_NUMBER, CALL_URL, FACEBOOK_URL, INSTAGRAM_URL, TWITTER_URL, WHATSAPP_NUMBER, WHATSAPP_URL, YOUTUBE_URL } from "@/components/home/links";
 import PostFab from "@/components/home/PostFab";
 
 const Ms = ({ n, f }: { n: string; f?: boolean }) => (
@@ -38,6 +38,7 @@ export default function Footer() {
               <div className="ft-social">
                 <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="LandWalaa on Instagram"><InstagramIcon /></a>
                 <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" aria-label="LandWalaa on Facebook"><FacebookIcon /></a>
+                <a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer" aria-label="LandWalaa on YouTube"><YouTubeIcon /></a>
                 {TWITTER_URL && (
                   <a href={TWITTER_URL} target="_blank" rel="noopener noreferrer" aria-label="LandWalaa on Twitter"><TwitterXIcon /></a>
                 )}

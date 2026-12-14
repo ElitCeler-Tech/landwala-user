@@ -29,18 +29,40 @@ export function WhatsAppIcon({ size = 20, className }: P) {
   );
 }
 
-export function InstagramIcon({ size = 18, className }: P) {
+export function InstagramIcon({ size = 34, className }: P) {
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-      <path d="M12 2.2c3.2 0 3.6 0 4.8.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1 .4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1 .4-2.2.4-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-1.2-.1-1.8-.2-2.2-.4-.6-.2-1-.5-1.4-.9-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1-.4-2.2-.1-1.3-.1-1.6-.1-4.8s0-3.6.1-4.8c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1-.4 2.2-.4 1.2-.1 1.6-.1 4.8-.1zm0 4.7a5.1 5.1 0 1 0 0 10.2 5.1 5.1 0 0 0 0-10.2zm0 8.4a3.3 3.3 0 1 1 0-6.6 3.3 3.3 0 0 1 0 6.6zm5.3-9.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z" />
+    <svg className={className} width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+      <defs>
+        <radialGradient id="lw-ig" cx="13" cy="50" r="58" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#FFDD55" />
+          <stop offset=".12" stopColor="#FFDD55" />
+          <stop offset=".45" stopColor="#FF543E" />
+          <stop offset=".75" stopColor="#C837AB" />
+          <stop offset="1" stopColor="#3771C8" />
+        </radialGradient>
+      </defs>
+      <rect width="48" height="48" rx="12" fill="url(#lw-ig)" />
+      <rect x="10.5" y="10.5" width="27" height="27" rx="8" fill="none" stroke="#fff" strokeWidth="3" />
+      <circle cx="24" cy="24" r="6.5" fill="none" stroke="#fff" strokeWidth="3" />
+      <circle cx="32" cy="16" r="2" fill="#fff" />
     </svg>
   );
 }
 
-export function FacebookIcon({ size = 18, className }: P) {
+export function FacebookIcon({ size = 34, className }: P) {
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-      <path d="M13.5 21.9v-8.1h2.7l.4-3.2h-3.1V8.6c0-.9.3-1.5 1.6-1.5h1.7V4.2c-.3 0-1.3-.1-2.4-.1-2.4 0-4.1 1.5-4.1 4.2v2.3H7.6v3.2h2.7v8.1h3.2z" />
+    <svg className={className} width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="24" fill="#1877F2" />
+      <path fill="#fff" d="M33.3 30.9 34.4 24h-6.6v-4.5c0-1.9.9-3.7 3.9-3.7h3v-5.9s-2.7-.5-5.3-.5c-5.5 0-9 3.3-9 9.2V24h-6v6.9h6V48a24 24 0 0 0 7.4 0V30.9h5.5z" />
+    </svg>
+  );
+}
+
+export function YouTubeIcon({ size = 34, className }: P) {
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="1" y="8" width="46" height="32" rx="9" fill="#FF0000" />
+      <path fill="#fff" d="M19.5 16.5v15l13-7.5z" />
     </svg>
   );
 }
